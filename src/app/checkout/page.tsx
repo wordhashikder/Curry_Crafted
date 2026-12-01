@@ -15,7 +15,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
     <section className="container-x py-8 md:py-12">
       <h1 className="display text-[clamp(2.2rem,4.5vw,3.5rem)] text-forest">Checkout</h1>
       <div className="mt-8">
-        <CheckoutFlow stripeEnabled={stripeEnabled} guestCheckout={config.guestCheckout} paymentCancelled={sp.payment === "cancelled"} savedAddresses={savedAddresses} />
+        <CheckoutFlow stripeEnabled={stripeEnabled} guestCheckout={config.guestCheckout} paymentCancelled={sp.payment === "cancelled"} savedAddresses={savedAddresses} pickup={{ name: config.collection.location.name, address: config.contact.address, instructions: config.collection.location.instructions }} />
       </div>
     </section>
   );

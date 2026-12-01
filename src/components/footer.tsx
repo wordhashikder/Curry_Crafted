@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { LogoLink } from "./client-ui";
 import { Icon, Logo, cx } from "./ui";
 
 const COLUMNS = [
@@ -12,6 +13,7 @@ const COLUMNS = [
       { href: "/shop", label: "All products" },
       { href: "/chilled", label: "Chilled collection" },
       { href: "/frozen", label: "Frozen collection" },
+      { href: "/collect", label: "Click & Collect" },
       { href: "/bundles", label: "Meal bundles" },
       { href: "/search", label: "Search the menu" },
     ],
@@ -146,14 +148,14 @@ export function Footer() {
   }
 
   return (
-    <footer className="on-dark relative overflow-hidden bg-forest pb-24 text-cream md:pb-0">
+    <footer className="site-footer on-dark relative overflow-hidden bg-forest text-cream">
       <div className="grain absolute inset-0 opacity-50" aria-hidden="true" />
-      <div className="container-x relative py-16 md:py-20">
+      <div className="container-x relative pb-8 pt-16 md:pb-10 md:pt-20">
         <div className="grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <Link href="/" aria-label="Curry Crafted home" className="inline-block">
+            <LogoLink className="inline-block">
               <Logo stacked />
-            </Link>
+            </LogoLink>
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-cream/75">
               Handcrafted chilled meals and frozen favourites, cooked in small batches and delivered to your door. Order ahead, choose your day, and enjoy real flavour whenever you&apos;re ready.
             </p>
@@ -170,7 +172,7 @@ export function Footer() {
                 <ul className="mt-4 space-y-1">
                   {col.links.map((l) => (
                     <li key={l.label}>
-                      <Link href={l.href} className={cx("inline-block py-1.5 text-sm text-cream/80 underline-offset-4 transition-colors hover:text-gold hover:underline")}>
+                      <Link href={l.href} className={cx("inline-block py-2.5 text-sm text-cream/80 sm:py-1.5 underline-offset-4 transition-colors hover:text-gold hover:underline")}>
                         {l.label}
                       </Link>
                     </li>
@@ -206,9 +208,6 @@ export function Footer() {
             ))}
           </ul>
         </div>
-        <p className="mt-6 rounded-xl border border-cream/10 bg-cream/5 px-4 py-3 text-[0.72rem] leading-relaxed text-cream/60">
-          Preview build: menu items, prices, food information, delivery coverage, charges, time slots and reward rates shown on this site are placeholders and will be replaced with confirmed Curry Crafted data before launch.
-        </p>
       </div>
     </footer>
   );

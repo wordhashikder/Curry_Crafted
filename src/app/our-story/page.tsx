@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { AmbientVideo } from "@/components/ambient-video";
-import { ClosingCta } from "@/components/closing-cta";
 import Link from "next/link";
 import { SectionHeading } from "@/components/blocks";
 import { Reveal } from "@/components/client-ui";
-import { Breadcrumbs, Eyebrow, Icon, SampleNote } from "@/components/ui";
+import { Breadcrumbs, Eyebrow, Icon, SampleNote, btn } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Our story", description: "How Curry Crafted cooks: small batches, whole spices, and food prepared ahead so it's ready when you are." };
@@ -26,8 +25,7 @@ export default function OurStoryPage() {
           <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Our Story" }]} tone="light" />
           <Eyebrow tone="light" className="mt-10">Our story</Eyebrow>
           <h1 className="display mt-5 max-w-4xl text-[clamp(2.8rem,7.5vw,6rem)]">
-            <span className="block">Crafted with Care.</span>
-            <em className="text-gold-metal block pr-[0.1em]">Made for <br className="hidden sm:inline" />Everyday Living.</em>
+            Crafted with Care. <em className="text-gold-metal">Made for Everyday Living.</em>
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-cream/85">Curry Crafted exists for the nights you want something genuinely good and have no time to cook it. We do the slow part. You get the best part.</p>
         </div>
@@ -46,7 +44,7 @@ export default function OurStoryPage() {
 
       <section className="bg-cream-dark/60 py-20 md:py-28">
         <div className="container-x">
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid gap-6 md:grid-cols-3">
             {PILLARS.map((p, i) => (
               <Reveal key={p.title} delay={i * 100} className="rounded-3xl bg-white p-8 shadow-[var(--shadow-card)]">
                 <span className="grid h-14 w-14 place-items-center rounded-tile bg-forest text-gold"><Icon name={p.icon} className="h-6 w-6" /></span>
@@ -90,7 +88,15 @@ export default function OurStoryPage() {
         <SampleNote className="mt-8 max-w-2xl">Brand story copy is placeholder text written for this preview. Replace with Curry Crafted&apos;s own story, sourcing details and kitchen photography.</SampleNote>
       </section>
 
-      <ClosingCta />
+      <section className="on-dark bg-forest py-20 text-center text-cream md:py-28">
+        <div className="container-x">
+          <h2 className="display mx-auto max-w-3xl text-[clamp(2.4rem,6vw,4.5rem)]">Taste what taking your time <em className="text-gold-metal">tastes like.</em></h2>
+          <div className="mt-9 flex flex-wrap justify-center gap-3">
+            <Link href="/shop" className={btn("gold", "lg")}>Shop the menu</Link>
+            <Link href="/bundles" className={btn("outline-light", "lg")}>Build a bundle</Link>
+          </div>
+        </div>
+      </section>
     </>
   );
 }

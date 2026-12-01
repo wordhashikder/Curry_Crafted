@@ -14,11 +14,11 @@ const DAY = 86_400_000;
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-const londonFormat = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
+const londonFormat = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
-function londonNow(): { today: number; hour: number } {
+function londonNow(): { today: number; hour: number; minute: number } {
   const p = Object.fromEntries(londonFormat.formatToParts(new Date()).map((x) => [x.type, x.value]));
-  return { today: Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day)), hour: Number(p.hour) };
+  return { today: Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day)), hour: Number(p.hour), minute: Number(p.minute) };
 }
 
 const isoDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -41,6 +41,18 @@ export function slotsTaken(date: string, slotId: string): number {
     (o) =>
       o.chilledDate === date &&
       o.chilledSlotId === slotId &&
+      o.status !== "cancelled" &&
+      (o.paymentStatus === "paid" || o.createdAt.getTime() > holdFrom),
+  ).length;
+}
+
+/** A collection order occupies its slot on the same terms as a chilled delivery order. */
+export function collectionSlotsTaken(date: string, slotId: string): number {
+  const holdFrom = Date.now() - SLOT_HOLD_MINUTES * 60_000;
+  return db().orders.filter(
+    (o) =>
+      o.collectionDate === date &&
+      o.collectionSlotId === slotId &&
       o.status !== "cancelled" &&
       (o.paymentStatus === "paid" || o.createdAt.getTime() > holdFrom),
   ).length;
@@ -95,6 +107,42 @@ export function getChilledDates(config: StoreConfig): ScheduleDateDTO[] {
   return dates;
 }
 
+/**
+ * Click & Collect days and slots. A slot can be booked while it is at least `leadHours` away
+ * (measured from now, Europe/London) and still has capacity.
+ */
+export function getCollectionDates(config: StoreConfig): ScheduleDateDTO[] {
+  const c = config.collection;
+  if (!c.enabled) return [];
+  const { today, hour, minute } = londonNow();
+  const nowHours = hour + minute / 60; // hours since London midnight today
+  const dates: ScheduleDateDTO[] = [];
+  for (let i = 0; i <= c.horizonDays; i++) {
+    if (dates.length >= 8) break;
+    const d = today + i * DAY;
+    if (!c.collectionWeekdays.includes(weekday(d))) continue;
+    const slots = c.slots.map((s) => {
+      const hoursAway = i * 24 + s.startHour - nowHours;
+      const bookable = hoursAway >= c.leadHours;
+      const remaining = Math.max(0, c.capacityPerSlot - collectionSlotsTaken(isoDate(d), s.id));
+      return { id: s.id, label: s.label, remaining, available: bookable && remaining > 0, bookable };
+    });
+    dates.push({
+      date: isoDate(d),
+      weekday: fmt(d, { weekday: "short" }),
+      dayLabel: fmt(d, { day: true, month: "short" }),
+      longLabel: fmt(d, { weekday: "long", day: true, month: "long" }),
+      cutoffLabel: `Order at least ${c.leadHours} hours before your slot`,
+      open: slots.some((s) => s.bookable),
+      slots: slots.map(({ bookable: _b, ...slot }) => {
+        void _b;
+        return slot;
+      }),
+    });
+  }
+  return dates;
+}
+
 export function getSchedule(config: StoreConfig): ScheduleDTO {
-  return { chilled: getChilledDates(config), frozen: getFrozenEstimate(config) };
+  return { chilled: getChilledDates(config), frozen: getFrozenEstimate(config), collection: getCollectionDates(config) };
 }

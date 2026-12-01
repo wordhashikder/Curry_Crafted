@@ -1,6 +1,5 @@
 import { createHash, randomBytes } from "crypto";
 import type { UserDTO } from "@/lib/types";
-import { bundleDelivery, findBundle, priceBundle } from "./bundles";
 import { checkPostcode, getBundles, getProducts, parsePostcode, searchProducts } from "./catalog";
 import { createOrder, findOrder, getOrdersForUser, getRewardSummary, itemDto, itemsOf, orderDto, reorderCheck, settleDemoPayment, validateDemoCard } from "./orders";
 import { buildQuote } from "./pricing";
@@ -120,19 +119,6 @@ route("POST", "/api/postcode", (req) => {
 });
 route("DELETE", "/api/postcode", () => ok({ cleared: true }, [postcodeCookie(null)]));
 
-/*
- * Validates and prices a bundle the customer is building, before it goes in the basket.
- * Body: { bundleId, selections: [{ productId, qty }], postcode? }. Prices sent by the browser are ignored.
- */
-route("POST", "/api/bundles/price", (req) => {
-  const b = body(req);
-  const bundle = findBundle(b.bundleId);
-  if (!bundle) return fail("That bundle isn't available.", 404);
-  const pricing = priceBundle(bundle, b.selections);
-  const delivery = bundleDelivery(bundle.range, text(b.postcode, 12) || req.cookies[POSTCODE_COOKIE] || null);
-  return ok({ pricing, delivery, canAdd: pricing.valid && delivery.status !== "ineligible" });
-});
-
 route("POST", "/api/cart/quote", (req) => {
   const b = body(req);
   return ok({
@@ -142,6 +128,7 @@ route("POST", "/api/cart/quote", (req) => {
       promoCode: text(b.promoCode, 40) || null,
       redeemPoints: whole(b.redeemPoints) ?? 0,
       userId: currentUser(req)?.id ?? null,
+      fulfilment: b.fulfilment,
     }),
   });
 });
@@ -364,7 +351,8 @@ route("POST", "/api/checkout", (req) => {
   const result = createOrder(body(req), currentUser(req));
   if (!result.ok) return fail(result.error, result.status, { fields: result.fields, quote: result.quote });
   const { postcode, ...data } = result;
-  return ok(data, [rememberOrder(req, result.reference), postcodeCookie(postcode)]);
+  // Collection orders have no delivery postcode, so the visitor's saved delivery postcode is left alone.
+  return ok(data, postcode ? [rememberOrder(req, result.reference), postcodeCookie(postcode)] : [rememberOrder(req, result.reference)]);
 });
 
 route("POST", "/api/checkout/pay", async (req) => {

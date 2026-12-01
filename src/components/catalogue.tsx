@@ -1,30 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState } from "react";
 import { CATEGORIES, DIETARY, SPICE_LABELS, formatPrice, type ProductDTO, type Range } from "@/lib/types";
-import { ProductCard, type CardLabel } from "./product-card";
+import { ProductCard } from "./product-card";
 import { useStore } from "./store";
 import { Icon, Notice, btn, cx, inputClass } from "./ui";
 
 type Sort = "popular" | "newest" | "price-asc" | "price-desc";
 const PAGE = 9;
-/** How many of the catalogue's most popular dishes carry a "Popular" label (featured dishes show "Featured" instead). */
-const POPULAR_RANK = 6;
-
-/**
- * Merchandising label per product, taken from the product data: `featured` gives "Featured", and a top-ranked
- * `popularity` gives "Popular". Ranked across the whole catalogue so labels don't change as filters change.
- */
-function merchLabels(products: ProductDTO[]): Map<number, CardLabel> {
-  const top = new Set([...products].sort((a, b) => b.popularity - a.popularity).slice(0, POPULAR_RANK).map((p) => p.id));
-  const labels = new Map<number, CardLabel>();
-  for (const p of products) {
-    if (p.featured) labels.set(p.id, "featured");
-    else if (top.has(p.id)) labels.set(p.id, "popular");
-  }
-  return labels;
-}
 
 function matches(p: ProductDTO, query: string): boolean {
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -40,7 +24,7 @@ export function Catalogue({
   initialQuery = "",
   initialRange = "all",
   searchMode = false,
-  showLabels = false,
+  collect = false,
 }: {
   products: ProductDTO[];
   lockedRange?: Range;
@@ -48,8 +32,8 @@ export function Catalogue({
   initialQuery?: string;
   initialRange?: Range | "all";
   searchMode?: boolean;
-  /** Show "Featured" / "Popular" labels on product cards. */
-  showLabels?: boolean;
+  /** Click & Collect catalogue: same menu, but no delivery postcode rules. */
+  collect?: boolean;
 }) {
   const { postcode } = useStore();
   const base = useMemo(() => (lockedRange ? products.filter((p) => p.range === lockedRange) : products), [products, lockedRange]);
@@ -67,7 +51,6 @@ export function Catalogue({
   const [visible, setVisible] = useState(PAGE);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const labels = useMemo(() => (showLabels ? merchLabels(products) : null), [products, showLabels]);
   const categories = CATEGORIES.filter((c) => base.some((p) => p.category === c.id));
   const dietaryOptions = Object.keys(DIETARY).filter((d) => base.some((p) => p.dietary.includes(d)));
 
@@ -108,24 +91,14 @@ export function Catalogue({
   };
 
   const shown = filtered.slice(0, visible);
-  const chilledBlocked = postcode && !postcode.chilled && (lockedRange === "chilled" || range === "chilled");
+  const chilledBlocked = !collect && postcode && !postcode.chilled && (lockedRange === "chilled" || range === "chilled");
 
   const check = "h-5 w-5 flex-none rounded border-forest/30 accent-[#0F2418]";
   const filterPanel = (
     <div className="space-y-7">
       {!lockedRange && (
         <fieldset>
-          <div className="flex items-center justify-between gap-3">
-            <legend className="eyebrow text-forest/70">Range</legend>
-            <button
-              type="button"
-              onClick={reset}
-              disabled={!anyActive}
-              className="eyebrow rounded px-1 text-forest/70 underline-offset-4 transition-colors hover:text-forest hover:underline disabled:cursor-default disabled:opacity-60 disabled:hover:no-underline"
-            >
-              Clear<span className="sr-only"> all filters</span>
-            </button>
-          </div>
+          <legend className="eyebrow text-forest/70">Range</legend>
           <div className="mt-3 grid grid-cols-3 gap-1 rounded-btn bg-forest/5 p-1">
             {(["all", "chilled", "frozen"] as const).map((r) => (
               <button
@@ -184,8 +157,7 @@ export function Catalogue({
           step={50}
           value={priceCap}
           onChange={(e) => change(() => setPriceCap(Number(e.target.value)))}
-          style={{ "--fill": `${maxPrice > minPrice ? ((priceCap - minPrice) / (maxPrice - minPrice)) * 100 : 100}%` } as CSSProperties}
-          className="price-range mt-3 w-full"
+          className="mt-2 h-6 w-full accent-[#0F2418]"
         />
         <div className="flex justify-between text-xs tabular-nums text-charcoal/60">
           <span>{formatPrice(minPrice)}</span>
@@ -299,9 +271,9 @@ export function Catalogue({
             </div>
           ) : (
             <>
-              <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
                 {shown.map((p, i) => (
-                  <ProductCard key={p.id} product={p} index={i} priority={i < 3} label={labels?.get(p.id)} />
+                  <ProductCard key={p.id} product={p} index={i} priority={i < 3} collect={collect} />
                 ))}
               </div>
               {visible < filtered.length && (

@@ -84,7 +84,6 @@ const ICONS: Record<string, string> = {
   "chevron-left": "M15 6l-6 6l6 6",
   "arrow-right": "M5 12h14M13 6l6 6l-6 6",
   check: "M5 12.5l4.5 4.5L19 7.5",
-  "check-circle": "M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18zM8.500 12.200l2.400 2.400l4.600-4.800",
   snowflake: "M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2L3.8 16.8M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5",
   drop: "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z",
   truck: "M3 6h11v10H3zM14 9h4l3 3v4h-7M7.500 19a1.500 1.500 0 1 0 0-3a1.500 1.500 0 0 0 0 3zM17.500 19a1.500 1.500 0 1 0 0-3a1.500 1.500 0 0 0 0 3z",
@@ -238,7 +237,7 @@ export function Breadcrumbs({ items, tone = "dark" }: { items: { label: string; 
           <li key={item.label} className="flex items-center gap-1.5">
             {i > 0 && <Icon name="chevron-right" className="h-3 w-3 opacity-60" />}
             {item.href ? (
-              <Link href={item.href} className={cx("underline-offset-4 transition-colors hover:underline", link)}>
+              <Link href={item.href} className={cx("-my-2.5 inline-flex items-center py-2.5 underline-offset-4 transition-colors hover:underline", link)}>
                 {item.label}
               </Link>
             ) : (
@@ -292,21 +291,47 @@ export function PageHero({
   title: ReactNode;
   intro?: ReactNode;
   crumbs?: { label: string; href?: string }[];
-  /** Optional decorative photo on the right, faded into the emerald background. */
-  image?: string;
+  /** Optional decorative background photo. `position` is the CSS object-position that keeps the subject in frame. */
+  image?: {
+    src: string;
+    position?: string;
+    /** object-position below the `lg` breakpoint, where `scene` heroes crop differently */
+    mobilePosition?: string;
+    /** "right" keeps the photo to the right 70% on wider screens so a centred subject clears the headline */
+    side?: "right";
+    /** A self-contained scene (the subject sits on one side): below `lg` it becomes a band above the copy instead of a backdrop, and on `lg`+ the intro stays clear of the subject. */
+    scene?: boolean;
+  };
   children?: ReactNode;
 }) {
+  const scene = image?.scene;
   return (
-    <section className="on-dark relative overflow-hidden bg-forest text-cream">
-      {image ? (
-        <div className="absolute inset-0 lg:left-[42%]" aria-hidden="true">
-          <Image src={image} alt="" fill priority sizes="(min-width: 1024px) 58vw, 100vw" className="object-cover opacity-35 lg:opacity-100" />
-          <div className="absolute inset-0 bg-gradient-to-t from-forest via-forest/75 to-forest/45 lg:bg-gradient-to-r lg:from-forest lg:via-forest/55 lg:to-forest/10" />
-        </div>
-      ) : (
-        <div className="grain absolute inset-0 opacity-60" aria-hidden="true" />
+    <section className={cx("on-dark relative isolate overflow-hidden bg-forest text-cream", image && "flex items-center", image && (scene ? "lg:min-h-[30rem] xl:min-h-[34rem]" : "md:min-h-[30rem] xl:min-h-[34rem]"))}>
+      {image && (
+        <>
+          <div
+            className={cx(
+              "absolute right-0 -z-10 w-full",
+              scene ? "top-0 h-72 sm:h-80 lg:inset-y-0 lg:h-auto [-webkit-mask-image:linear-gradient(180deg,#000_62%,transparent_100%)] [mask-image:linear-gradient(180deg,#000_62%,transparent_100%)] lg:[-webkit-mask-image:none] lg:[mask-image:none]" : "inset-y-0",
+              image.side === "right" && "md:w-[72%] md:[-webkit-mask-image:linear-gradient(90deg,transparent_0,#000_32%)] md:[mask-image:linear-gradient(90deg,transparent_0,#000_32%)]",
+            )}
+          >
+            <Image
+              src={image.src}
+              alt=""
+              fill
+              priority
+              sizes="100vw"
+              quality={75}
+              className="object-cover [object-position:var(--pos-m)] md:[object-position:var(--pos-d)]"
+              style={{ ["--pos-d" as string]: image.position ?? "50% 50%", ["--pos-m" as string]: image.mobilePosition ?? image.position ?? "50% 50%" }}
+            />
+          </div>
+          <div className={cx("page-hero-scrim absolute inset-0 -z-10", scene && "page-hero-scrim--scene")} aria-hidden="true" />
+        </>
       )}
-      <div className={cx("container-x relative py-14 md:py-20", image && "lg:min-h-[24.75rem]")}>
+      <div className={cx("grain absolute inset-0", image ? "opacity-30" : "opacity-60")} aria-hidden="true" />
+      <div className={cx("container-x relative w-full", scene ? "pb-14 pt-[15.5rem] sm:pt-64 lg:py-20" : "py-14 md:py-20", image && "[text-shadow:0_2px_20px_rgba(8,20,13,0.75)]")}>
         {crumbs && <Breadcrumbs items={crumbs} tone="light" />}
         {eyebrow && (
           <Eyebrow tone="light" className="mt-8">
@@ -314,7 +339,7 @@ export function PageHero({
           </Eyebrow>
         )}
         <h1 className="display mt-4 max-w-4xl text-[clamp(2.4rem,6vw,4.5rem)] text-cream">{title}</h1>
-        {intro && <p className="mt-5 max-w-2xl text-base leading-relaxed text-cream/80 md:text-lg">{intro}</p>}
+        {intro && <p className={cx("mt-5 max-w-2xl text-base leading-relaxed text-cream/80 md:text-lg", scene && "lg:max-w-[min(34rem,46%)]")}>{intro}</p>}
         {children}
       </div>
     </section>

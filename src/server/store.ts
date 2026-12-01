@@ -1,7 +1,6 @@
-import type { BundleContent } from "@/lib/types";
 import { scryptSync, randomBytes, timingSafeEqual } from "crypto";
 import seed from "./seed.json";
-import type { StoreConfig, Variant, Nutrition } from "@/lib/types";
+import type { Fulfilment, StoreConfig, Variant, Nutrition } from "@/lib/types";
 
 /*
  * The whole "database": plain in-memory collections, seeded from seed.json.
@@ -93,6 +92,11 @@ export type OrderRec = {
   chilledDate: string | null;
   chilledSlotId: string | null;
   chilledSlotLabel: string | null;
+  /** "delivery" (default) or "collection" (Click & Collect: the address fields are empty and nothing is dispatched). */
+  fulfilment: Fulfilment;
+  collectionDate: string | null;
+  collectionSlotId: string | null;
+  collectionSlotLabel: string | null;
   frozenDispatchDate: string | null;
   frozenEstimate: string | null;
   createdAt: Date;
@@ -112,7 +116,7 @@ export type OrderItemRec = {
   quantity: number;
   unitPricePence: number;
   lineTotalPence: number;
-  contents: BundleContent[] | null;
+  contents: { productId: number; name: string; qty: number }[] | null;
 };
 
 export type RewardTx = { id: number; userId: number; orderId: number | null; kind: string; points: number; description: string; expiresAt: Date | null; createdAt: Date };

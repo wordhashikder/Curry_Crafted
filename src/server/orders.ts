@@ -1,7 +1,7 @@
 import type { PostcodeResult, UserDTO } from "@/lib/types";
 import { checkPostcode, getBundles, getProducts } from "./catalog";
 import { buildQuote, getRewardBalance } from "./pricing";
-import { getChilledDates, getFrozenEstimate, slotsTaken } from "./schedule";
+import { collectionSlotsTaken, getChilledDates, getCollectionDates, getFrozenEstimate, slotsTaken } from "./schedule";
 import { db, nextId, type OrderItemRec, type OrderRec } from "./store";
 import { EMAIL_RE, PHONE_RE, iso, isObject, num, randomCode, text, whole, type Json } from "./util";
 
@@ -36,18 +36,24 @@ export function createOrder(body: Json, user: UserDTO | null): CreateResult {
   const line2 = text(addr.line2, 160);
   const city = text(addr.city, 80);
   const idempotencyKey = text(body.idempotencyKey, 80);
+  // Click & Collect: collected from the kitchen, so no delivery address or postcode is needed or stored.
+  const collecting = body.fulfilment === "collection";
+  if (collecting && !config.collection.enabled) return err(409, "Click & Collect isn't available right now. Please choose delivery instead.");
 
   const fields: Record<string, string> = {};
   if (name.length < 2) fields.name = "Enter your full name.";
   if (!EMAIL_RE.test(email)) fields.email = "Enter a valid email address.";
   if (!PHONE_RE.test(phone)) fields.phone = "Enter a valid telephone number.";
-  if (line1.length < 3) fields.line1 = "Enter the first line of your address.";
-  if (city.length < 2) fields.city = "Enter your town or city.";
-  const pc = checkPostcode(text(addr.postcode, 12));
-  if (!pc.valid) fields.postcode = pc.error;
+  let postcode = "";
+  if (!collecting) {
+    if (line1.length < 3) fields.line1 = "Enter the first line of your address.";
+    if (city.length < 2) fields.city = "Enter your town or city.";
+    const pc = checkPostcode(text(addr.postcode, 12));
+    if (!pc.valid) fields.postcode = pc.error;
+    else postcode = pc.result.postcode;
+  }
   if (idempotencyKey.length < 12) return err(400, "Something went wrong preparing your order. Please refresh and try again.");
-  if (Object.keys(fields).length || !pc.valid) return err(422, "Please check the highlighted details.", { fields });
-  const postcode = pc.result.postcode;
+  if (Object.keys(fields).length) return err(422, "Please check the highlighted details.", { fields });
 
   // Duplicate submission: return the order that already exists for this attempt.
   const existing = store.orders.find((o) => o.idempotencyKey === idempotencyKey);
@@ -56,7 +62,8 @@ export function createOrder(body: Json, user: UserDTO | null): CreateResult {
   // Re-price everything at the moment of ordering.
   const quote = buildQuote({
     lines: body.lines,
-    postcode,
+    postcode: collecting ? null : postcode,
+    fulfilment: collecting ? "collection" : "delivery",
     promoCode: text(body.promoCode, 40) || null,
     redeemPoints: whole(body.redeemPoints) ?? 0,
     userId: user?.id ?? null,
@@ -69,7 +76,20 @@ export function createOrder(body: Json, user: UserDTO | null): CreateResult {
   let chilledDate: string | null = null;
   let slotId: string | null = null;
   let slotLabel: string | null = null;
-  if (quote.chilled) {
+  let collectionDate: string | null = null;
+  let collectionSlotId: string | null = null;
+  let collectionSlotLabel: string | null = null;
+  if (collecting) {
+    const day = getCollectionDates(config).find((d) => d.date === text(body.collectionDate, 10));
+    const slot = day?.slots.find((s) => s.id === text(body.collectionSlotId, 20));
+    if (!day || !slot) return err(422, "Choose a collection day and time slot.");
+    if (!day.open) return err(409, `Collection on ${day.longLabel} needs more notice, so that slot has closed. Please choose another day.`);
+    if (!slot.available) return err(409, `The ${slot.label} slot on ${day.longLabel} is no longer available. Please choose another slot.`);
+    if (collectionSlotsTaken(day.date, slot.id) >= config.collection.capacityPerSlot) return err(409, "That collection slot has just been fully booked. Please choose another slot.");
+    collectionDate = day.date;
+    collectionSlotId = slot.id;
+    collectionSlotLabel = `${day.longLabel}, ${slot.label}`;
+  } else if (quote.chilled) {
     const day = getChilledDates(config).find((d) => d.date === text(body.chilledDate, 10));
     const slot = day?.slots.find((s) => s.id === text(body.chilledSlotId, 20));
     if (!day || !slot) return err(422, "Choose a delivery day and time slot for your chilled meals.");
@@ -80,7 +100,7 @@ export function createOrder(body: Json, user: UserDTO | null): CreateResult {
     slotId = slot.id;
     slotLabel = `${day.longLabel}, ${slot.label}`;
   }
-  const frozen = quote.frozen ? getFrozenEstimate(config) : null;
+  const frozen = quote.frozen && !collecting ? getFrozenEstimate(config) : null;
 
   const order: OrderRec = {
     id: nextId(store, "orders"),
@@ -90,7 +110,7 @@ export function createOrder(body: Json, user: UserDTO | null): CreateResult {
     name,
     email,
     phone,
-    address: { line1, line2, city, postcode },
+    address: collecting ? { line1: "", line2: "", city: "", postcode: "" } : { line1, line2, city, postcode },
     status: "pending_payment",
     paymentStatus: "unpaid",
     paymentMode: "demo",
@@ -106,6 +126,10 @@ export function createOrder(body: Json, user: UserDTO | null): CreateResult {
     chilledDate,
     chilledSlotId: slotId,
     chilledSlotLabel: slotLabel,
+    fulfilment: collecting ? "collection" : "delivery",
+    collectionDate,
+    collectionSlotId,
+    collectionSlotLabel,
     frozenDispatchDate: frozen?.dispatchDate ?? null,
     frozenEstimate: frozen ? `Dispatched ${frozen.dispatchLabel} · estimated delivery ${frozen.estimateLabel}` : null,
     createdAt: new Date(),
@@ -130,7 +154,7 @@ export function createOrder(body: Json, user: UserDTO | null): CreateResult {
     });
   }
 
-  if (user && body.saveAddress === true) {
+  if (user && !collecting && body.saveAddress === true) {
     const mine = store.addresses.filter((a) => a.userId === user.id);
     const same = mine.some((a) => a.line1.toLowerCase() === line1.toLowerCase() && a.postcode === postcode);
     if (!same && mine.length < 10) {

@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ClosingCta } from "@/components/closing-cta";
 import { ContactForm } from "@/components/contact-form";
 import { Icon, PageHero, SampleNote } from "@/components/ui";
 import { getConfig } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Contact us", description: "Questions about an order, delivery, allergens or rewards? Send the Curry Crafted team a message." };
+export const metadata: Metadata = { title: "Contact us" };
 
 export default async function ContactPage() {
   const { contact } = await getConfig();
@@ -18,7 +17,7 @@ export default async function ContactPage() {
   ];
   return (
     <>
-      <PageHero crumbs={[{ label: "Home", href: "/" }, { label: "Contact" }]} eyebrow="Contact us" title={<>We&apos;re Here <em className="text-gold-metal pr-[0.1em]">to Help.</em></>} intro="Questions about an order, delivery, allergens or rewards? Send us a message and the team will get back to you." />
+      <PageHero crumbs={[{ label: "Home", href: "/" }, { label: "Contact" }]} eyebrow="Contact us" title={<>We&apos;re Here <em className="text-gold-metal">to Help.</em></>} intro="Questions about an order, delivery, allergens or rewards? Send us a message and the team will get back to you." />
       <section className="container-x grid gap-10 py-12 md:py-16 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <div className="rounded-3xl bg-white p-6 shadow-[var(--shadow-card)] md:p-9">
@@ -42,18 +41,17 @@ export default async function ContactPage() {
               ))}
             </dl>
           </div>
+          <SampleNote>Contact details and business information are placeholders. Curry Crafted&apos;s registered company name, number, address, phone and opening hours need to be supplied.</SampleNote>
           <div className="rounded-3xl bg-sage p-7">
             <h2 className="display text-2xl text-forest">Quick answers</h2>
             <ul className="mt-4 space-y-2.5 text-sm font-semibold text-forest">
-              {[["/faqs", "Frequently asked questions"], ["/delivery", "Delivery information & policy"], ["/legal/returns", "Returns & cancellation policy"]].map(([href, label]) => (
+              {[["/faqs", "Frequently asked questions"], ["/delivery", "Delivery information & policy"], ["/food-information", "Allergen & food information"], ["/legal/returns", "Returns & cancellation policy"]].map(([href, label]) => (
                 <li key={href}><Link href={href} className="flex items-center justify-between gap-3 underline-offset-4 hover:underline">{label} <Icon name="arrow-right" className="h-4 w-4" /></Link></li>
               ))}
             </ul>
           </div>
-          <SampleNote>Contact details are placeholders until Curry Crafted supplies its email, phone number, registered address and customer care hours.</SampleNote>
         </aside>
       </section>
-      <ClosingCta />
     </>
   );
 }

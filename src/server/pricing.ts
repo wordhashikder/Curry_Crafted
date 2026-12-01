@@ -1,5 +1,5 @@
-import type { GroupSummary, PostcodeResult, Quote, QuoteLine, Range } from "@/lib/types";
-import { MAX_BUNDLES_PER_LINE, priceBundle } from "./bundles";
+import type { Fulfilment, GroupSummary, PostcodeResult, Quote, QuoteLine, Range } from "@/lib/types";
+import { MAIN_CATEGORIES } from "@/lib/types";
 import { checkPostcode, getBundles, getProducts } from "./catalog";
 import { count, formatPrice, isObject, text, whole } from "./util";
 import { db } from "./store";
@@ -14,14 +14,17 @@ export function getRewardBalance(userId: number): number {
   return Math.max(0, db().rewardTx.filter((t) => t.userId === userId).reduce((sum, t) => sum + t.points, 0));
 }
 
-type QuoteInput = { lines: unknown; postcode?: string | null; promoCode?: string | null; redeemPoints?: number | null; userId?: number | null };
+type QuoteInput = { lines: unknown; postcode?: string | null; promoCode?: string | null; redeemPoints?: number | null; userId?: number | null; fulfilment?: unknown };
 
-export function buildQuote({ lines, postcode, promoCode, redeemPoints = 0, userId = null }: QuoteInput): Quote {
+export function buildQuote({ lines, postcode, promoCode, redeemPoints = 0, userId = null, fulfilment }: QuoteInput): Quote {
   const config = db().config;
+  // Click & Collect is an explicit, whitelisted mode: anything else is a normal delivery quote.
+  const mode: Fulfilment = fulfilment === "collection" ? "collection" : "delivery";
+  const collecting = mode === "collection";
   const products = getProducts();
   const bundles = getBundles(products);
   let pc: PostcodeResult | null = null;
-  if (postcode) {
+  if (postcode && !collecting) {
     const checked = checkPostcode(postcode);
     pc = checked.valid ? checked.result : null;
   }
@@ -96,11 +99,32 @@ export function buildQuote({ lines, postcode, promoCode, redeemPoints = 0, userI
         out.push(gone);
         continue;
       }
-      // Contents, counts, range and the "bought separately" value are all re-derived from the catalogue.
-      const priced = priceBundle(b, raw.selections, products);
-      const problem = priced.valid ? null : priced.problems[0];
-      const contents = priced.items;
-      const qty = Math.min(wanted, MAX_BUNDLES_PER_LINE);
+      let mains = 0;
+      let sides = 0;
+      let problem: string | null = null;
+      const contents: { productId: number; name: string; qty: number }[] = [];
+      for (const sel of Array.isArray(raw.selections) ? raw.selections : []) {
+        if (!isObject(sel)) continue;
+        const selQty = whole(sel.qty);
+        if (selQty === null || selQty <= 0) continue;
+        const product = productById.get(whole(sel.productId) ?? -1);
+        if (!product || !product.available) {
+          problem = "A dish in this bundle is no longer available. Rebuild the bundle to continue.";
+          continue;
+        }
+        // Bundles are never mixed-range: chilled and frozen are fulfilled separately.
+        if (product.range !== b.range) {
+          problem = `This is a ${b.range} bundle and can only contain ${b.range} dishes.`;
+          continue;
+        }
+        if (MAIN_CATEGORIES.includes(product.category)) mains += selQty;
+        else sides += selQty;
+        contents.push({ productId: product.id, name: product.name, qty: selQty });
+      }
+      if (!problem && (mains !== b.mainsCount || sides !== b.sidesCount)) {
+        problem = `This bundle needs exactly ${count(b.mainsCount, "main")} and ${count(b.sidesCount, "side")}.`;
+      }
+      const qty = Math.min(wanted, 6);
       out.push({
         key,
         type: "bundle",
@@ -112,21 +136,20 @@ export function buildQuote({ lines, postcode, promoCode, redeemPoints = 0, userI
         variantId: null,
         variantLabel: `${count(b.mainsCount, "main")} + ${count(b.sidesCount, "side")}`,
         qty,
-        maxQty: MAX_BUNDLES_PER_LINE,
+        maxQty: 6,
         unitPricePence: b.pricePence,
         lineTotalPence: b.pricePence * qty,
         purchasable: !problem,
         eligible: true,
         issue: problem,
         contents,
-        bundle: { separatelyPence: priced.separatelyPence, savingPence: priced.savingPence, mainsCount: b.mainsCount, sidesCount: b.sidesCount },
       });
     }
   }
 
-  // Delivery eligibility is validated independently for each range.
+  // Delivery eligibility is validated independently for each range. Collection has no postcode rules.
   for (const line of out) {
-    if (!line.purchasable) continue;
+    if (!line.purchasable || collecting) continue;
     if (line.range === "chilled") {
       if (!pc) {
         line.eligible = false;
@@ -146,6 +169,22 @@ export function buildQuote({ lines, postcode, promoCode, redeemPoints = 0, userI
     if (!mine.length) return null;
     const rules = config.delivery[range];
     const subtotal = mine.reduce((sum, l) => sum + l.lineTotalPence, 0);
+    if (collecting) {
+      // Collected from the kitchen: no postcode check, no delivery charge, and no per-range minimum.
+      return {
+        range,
+        itemCount: mine.reduce((sum, l) => sum + l.qty, 0),
+        subtotalPence: subtotal,
+        deliveryPence: 0,
+        surchargePence: 0,
+        minOrderPence: 0,
+        remainingToMinPence: 0,
+        freeOverPence: null,
+        remainingToFreePence: null,
+        status: "ok",
+        message: "Ready to collect from our kitchen. You'll choose a collection day and time at checkout.",
+      };
+    }
     const status: GroupSummary["status"] =
       range === "chilled" ? (!pc ? "unchecked" : pc.chilled ? "ok" : "ineligible") : pc && !pc.frozen ? "ineligible" : "ok";
     const surcharge = range === "frozen" && pc && pc.frozen ? pc.frozenSurchargePence : 0;
@@ -214,7 +253,12 @@ export function buildQuote({ lines, postcode, promoCode, redeemPoints = 0, userI
   const blockers: string[] = [];
   if (!out.length) blockers.push("Your basket is empty.");
   if (out.some((l) => !l.purchasable)) blockers.push("Remove unavailable items to continue.");
-  for (const g of [chilled, frozen]) {
+  if (collecting) {
+    const c = config.collection;
+    if (!c.enabled) blockers.push("Click & Collect isn't available right now. Please choose delivery instead.");
+    else if (subtotal < c.minOrderPence) blockers.push(`Add ${formatPrice(c.minOrderPence - subtotal)} more to reach the ${formatPrice(c.minOrderPence)} Click & Collect minimum.`);
+  }
+  for (const g of collecting ? [] : [chilled, frozen]) {
     if (!g) continue;
     if (g.status === "unchecked") blockers.push("Check your postcode to confirm chilled delivery.");
     else if (g.status === "ineligible") blockers.push(`Remove ${g.range} items: ${g.range} delivery isn't available for ${pc ? pc.postcode : "your postcode"}.`);
@@ -224,6 +268,7 @@ export function buildQuote({ lines, postcode, promoCode, redeemPoints = 0, userI
   }
 
   return {
+    fulfilment: mode,
     lines: out,
     chilled,
     frozen,

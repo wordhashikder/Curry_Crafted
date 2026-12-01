@@ -4,64 +4,39 @@ import type { CSSProperties } from "react";
 import { AmbientVideo } from "@/components/ambient-video";
 import { BundleCard, SectionHeading } from "@/components/blocks";
 import { Reveal } from "@/components/client-ui";
-import { HomeHeroVideo } from "@/components/home-hero-video";
-import { HomeProductCard, type HomeCardLabel } from "@/components/home-product-card";
+import { HeroMedia } from "@/components/hero-media";
+import { MenuCategories } from "@/components/menu-categories";
 import { ChilledStatus, PostcodeChecker } from "@/components/postcode";
+import { ProductCard } from "@/components/product-card";
 import { SchedulePreview } from "@/components/schedule";
-import { TestimonialCarousel } from "@/components/testimonial-carousel";
 import { Eyebrow, Icon, RangeBadge, btn } from "@/components/ui";
+import { WordsFromTheTable } from "@/components/words-from-the-table";
 import { getBundles, getProducts } from "@/lib/catalog";
-import { CLICK_AND_COLLECT_HREF } from "@/lib/click-and-collect";
 import { getConfig } from "@/lib/config";
 import { testimonials } from "@/lib/testimonials";
-import { formatPrice, formatPriceShort, hourLabel, listWeekdays, type ProductDTO } from "@/lib/types";
+import { formatPrice, formatPriceShort, hourLabel, listWeekdays } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-/** Supplied photography for the homepage bundle cards, by bundle slug. Bundles without an entry keep their catalogue image. */
-const BUNDLE_PHOTOS: Record<string, { src: string; alt: string; position?: string }> = {
-  "solo-supper": { src: "/images/home/bundle-solo-supper.jpg", alt: "A curry, pilau rice, naan, a sweet and a Curry Crafted mango lassi served for one", position: "50% 55%" },
-  "dinner-for-two": { src: "/images/home/bundle-dinner-for-two.jpg", alt: "Curries, rice, sides, chutneys and naan laid out on a board for two", position: "50% 40%" },
-  "family-table": { src: "/images/bundle-feast.jpg", alt: "A family spread of curries, rice, samosas, raita and naan" },
-};
-
-/** How many of the most popular dishes in the whole catalogue may carry a "Popular" label (same rule as the shop). */
-const POPULAR_RANK = 6;
-
-/** Homepage card labels: the lead signature dish is "Featured"; others are "Popular" only if they really rank in the top dishes. */
-function homeLabels(all: ProductDTO[], shown: ProductDTO[]): Map<ProductDTO["id"], HomeCardLabel> {
-  const top = new Set([...all].sort((a, b) => b.popularity - a.popularity).slice(0, POPULAR_RANK).map((p) => p.id));
-  return new Map(shown.map((p, i) => [p.id, i > 0 && top.has(p.id) ? "popular" : "featured"]));
-}
-
-/** Small bowl icon for the "Enjoy food" hero point (not part of the shared icon set). */
-function BowlIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
-      <path d="M3 12h18a9 9 0 0 1-18 0zM8 20h8M9 8c0-1.5 1-1.5 1-3M13 8c0-1.5 1-1.5 1-3" />
-    </svg>
-  );
-}
-
 function Hero() {
   return (
-    <section className="on-dark relative overflow-hidden bg-forest text-cream">
-      <HomeHeroVideo />
+    <section id="hero" className="on-dark relative overflow-hidden bg-forest text-cream">
+      <HeroMedia />
 
-      <div className="container-x relative grid items-center min-h-[calc(100svh-7.5rem)] gap-2 pb-[27rem] pt-14 md:pb-[30rem] lg:pb-40 lg:grid-cols-12 lg:gap-6 lg:pt-16">
+      <div className="container-x relative grid items-center gap-2 pb-28 pt-[calc(min(78vw,34rem)*0.82)] lg:min-h-[calc(100svh-7.5rem)] lg:pb-40 lg:pt-16 lg:grid-cols-12 lg:gap-6">
         <div className="relative z-10 lg:col-span-6">
           <div className="fade-up" style={{ "--i": -2 } as CSSProperties}>
-            <Eyebrow tone="light">Chilled &amp; frozen, made to order ahead</Eyebrow>
+            <Eyebrow tone="light" className="eyebrow-fit">Chilled &amp; frozen, made to order ahead</Eyebrow>
           </div>
-          <h1 className="display mt-6 text-[clamp(3rem,8.2vw,6.6rem)] leading-[0.96] text-cream">
+          <h1 className="display mt-5 text-[clamp(2.75rem,8.2vw,6.6rem)] leading-[0.96] text-cream">
             <span className="hero-line" style={{ "--i": 0 } as CSSProperties}>
               <span>Real Flavour.</span>
             </span>
             <span className="hero-line" style={{ "--i": 1 } as CSSProperties}>
-              <span className="italic text-gold-metal pr-[0.12em]">Ready When</span>
+              <span className="italic text-gold-metal">Ready When</span>
             </span>
             <span className="hero-line" style={{ "--i": 2 } as CSSProperties}>
-              <span className="italic text-gold-metal pr-[0.12em]">You Are.</span>
+              <span className="italic text-gold-metal">You Are.</span>
             </span>
           </h1>
           <p className="fade-up mt-7 max-w-xl text-base leading-relaxed text-cream/85 md:text-lg" style={{ "--i": 4 } as CSSProperties}>
@@ -72,10 +47,9 @@ function Hero() {
               Shop Chilled Meals
               <Icon name="arrow-right" className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
             </Link>
-            {/* Outlined gold variant: same size as the gold button (inset ring adds no width), transparent until hover. */}
-            <Link href={CLICK_AND_COLLECT_HREF} className={btn("ghost", "lg", "group bg-transparent! text-gold! ring-1 ring-gold ring-inset hover:bg-gold/10! focus-visible:bg-gold/10!")}>
-              Click and Collect
-              <Icon name="arrow-right" className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+            <Link href="/collect" className={btn("outline-light", "lg", "group")}>
+              <Icon name="bag" className="h-4 w-4" />
+              Click &amp; Collect
             </Link>
           </div>
           <ul className="fade-up mt-12 grid max-w-xl grid-cols-3 gap-4 border-t border-cream/15 pt-6 text-xs leading-snug text-cream/75 sm:text-sm" style={{ "--i": 7 } as CSSProperties}>
@@ -85,14 +59,14 @@ function Hero() {
               Selected postcodes
             </li>
             <li>
+              <Icon name="snowflake" className="mb-2 h-5 w-5 text-gold" />
+              <strong className="block font-semibold text-cream">Frozen</strong>
+              Delivered UK-wide
+            </li>
+            <li>
               <Icon name="calendar" className="mb-2 h-5 w-5 text-gold" />
               <strong className="block font-semibold text-cream">Order ahead</strong>
               Choose your day
-            </li>
-            <li>
-              <BowlIcon className="mb-2 h-5 w-5 text-gold" />
-              <strong className="block font-semibold text-cream">Enjoy Food</strong>
-              Choose your food
             </li>
           </ul>
         </div>
@@ -105,7 +79,6 @@ function Hero() {
 export default async function HomePage() {
   const [products, bundles, config] = await Promise.all([getProducts(), getBundles(), getConfig()]);
   const featured = products.filter((p) => p.featured && p.available).slice(0, 8);
-  const labels = homeLabels(products, featured);
   const homeBundles = bundles.filter((b) => b.range === "chilled").slice(0, 3);
   const { rewards, referral, chilledSchedule, frozenSchedule, delivery } = config;
 
@@ -121,7 +94,7 @@ export default async function HomePage() {
       <Hero />
 
       {/* 2. Postcode checker */}
-      <section className="relative z-10 -mt-20 pb-16 md:-mt-24 md:pb-24 lg:pb-32" aria-labelledby="postcode-heading">
+      <section className="relative z-10 -mt-20 pb-16 md:-mt-24 md:pb-24" aria-labelledby="postcode-heading">
         <div className="container-x">
           <Reveal className="grid gap-8 rounded-[2rem] bg-white p-6 shadow-[var(--shadow-lift)] ring-1 ring-gold-muted/30 md:p-10 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-4">
@@ -138,7 +111,10 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 3. Build your meal (bundles), directly after the hero and delivery check */}
+      {/* Menu categories (new): directly under the delivery check */}
+      <MenuCategories products={products} />
+
+      {/* 3. Build your meal (sits directly under the postcode checker, per the design) */}
       <section className="on-dark relative overflow-hidden bg-forest py-20 text-cream md:py-28" aria-labelledby="bundles-heading">
         <div className="grain absolute inset-0 opacity-60" aria-hidden="true" />
         <div className="container-x relative">
@@ -146,20 +122,22 @@ export default async function HomePage() {
             <Reveal className="lg:col-span-5">
               <SectionHeading tone="light" eyebrow="Build your meal" title={<span id="bundles-heading">Make Every Meal a Little More Special.</span>} intro="Choose a bundle, pick the mains and sides you love, and save against buying them one by one. Your total updates as you build." />
               <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/bundles" className={btn("gold", "lg", "group")}>
+                <Link href="/bundles" className={btn("gold", "lg")}>
                   Build Your Bundle
-                  <Icon name="arrow-right" className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                </Link>
+                <Link href="/bundles?range=frozen" className={btn("outline-light", "lg")}>
+                  See frozen bundles
                 </Link>
               </div>
             </Reveal>
-            <Reveal delay={120} className="relative aspect-[3/2] overflow-hidden rounded-[2rem] ring-1 ring-gold/30 lg:col-span-7">
-              <Image src="/images/home/build-your-meal.jpg" alt="Curries, pilau and plain rice, chutneys, gulab jamun, naan and a Curry Crafted mango lassi on a wooden board" fill sizes="(min-width: 1024px) 58vw, 100vw" className="object-cover object-[50%_42%]" />
+            <Reveal delay={120} className="relative aspect-[4/3] overflow-hidden rounded-[2rem] ring-1 ring-gold/30 lg:col-span-7">
+              <Image src="/images/bundle-thali.jpg" alt="A thali of butter chicken, lamb curry, dal, rice, naan, chutneys and a bottle of mango lassi" fill sizes="(min-width: 1024px) 58vw, 100vw" className="object-cover" style={{ objectPosition: "50% 15%" }} />
             </Reveal>
           </div>
           <div className="mt-12 grid gap-6 md:grid-cols-3">
             {homeBundles.map((b, i) => (
               <Reveal key={b.id} delay={i * 100}>
-                <BundleCard bundle={b} image={BUNDLE_PHOTOS[b.slug]?.src} imageAlt={BUNDLE_PHOTOS[b.slug]?.alt} imagePosition={BUNDLE_PHOTOS[b.slug]?.position} />
+                <BundleCard bundle={b} />
               </Reveal>
             ))}
           </div>
@@ -173,7 +151,7 @@ export default async function HomePage() {
         </Reveal>
         <div className="mt-12 grid gap-6 lg:grid-cols-12">
           <Reveal as="article" className="group relative min-h-[34rem] overflow-hidden rounded-[2rem] bg-forest text-cream lg:col-span-7 lg:min-h-[44rem]">
-            <Image src="/images/home/collection-chilled.jpg" alt="Bowls of chicken tikka masala, tarka dal and pilau rice with lime wedges and fresh coriander" fill sizes="(min-width: 1024px) 58vw, 100vw" className="object-cover object-[50%_60%] transition-transform duration-[1600ms] ease-[var(--ease-expo)] group-hover:scale-[1.05]" />
+            <Image src="/images/collection-chilled.jpg" alt="Bowls of chicken tikka masala, tarka dal and saffron rice" fill sizes="(min-width: 1024px) 58vw, 100vw" className="object-cover transition-transform duration-[1600ms] ease-[var(--ease-expo)] group-hover:scale-[1.05]" />
             <div className="absolute inset-0 bg-gradient-to-t from-forest via-forest/45 to-transparent" />
             <RangeBadge range="chilled" className="absolute left-6 top-6" />
             <div className="on-dark absolute inset-x-0 bottom-0 p-6 md:p-10">
@@ -212,9 +190,9 @@ export default async function HomePage() {
               View the full menu <Icon name="arrow-right" className="h-4 w-4" />
             </Link>
           </Reveal>
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-12 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {featured.map((p, i) => (
-              <HomeProductCard key={p.id} product={p} index={i} label={labels.get(p.id)} />
+              <ProductCard key={p.id} product={p} index={i} />
             ))}
           </div>
         </div>
@@ -265,7 +243,7 @@ export default async function HomePage() {
         <div className="container-x">
           <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
             <Reveal className="relative aspect-[4/3] overflow-hidden rounded-[2rem] lg:col-span-7 lg:aspect-auto lg:min-h-[34rem]">
-              <AmbientVideo src="/videos/home/home-kitchen.mp4" poster="/videos/home/home-kitchen-poster.jpg" alt="Curry Crafted chefs preparing and plating dishes in the kitchen" objectPosition="40% 50%" sizes="(min-width: 1024px) 58vw, 100vw" />
+              <AmbientVideo src="/videos/our-kitchen.mp4" poster="/videos/our-kitchen-poster.jpg" alt="Curry Crafted chefs plating dishes and finishing a curry with fresh coriander in the kitchen" objectPosition="25% 50%" sizes="(min-width: 1024px) 58vw, 100vw" />
             </Reveal>
             <Reveal delay={100} className="flex flex-col justify-center lg:col-span-5 lg:pl-6">
               <SectionHeading eyebrow="Our kitchen" title={<span id="story-heading">Crafted with Care. Made for Everyday Living.</span>} />
@@ -279,16 +257,19 @@ export default async function HomePage() {
           </div>
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:mt-8 lg:grid-cols-12 lg:gap-8">
             <Reveal className="relative aspect-[4/5] overflow-hidden rounded-[2rem] lg:col-span-4">
-              <Image src="/images/chef-portrait.jpg" alt="A smiling Curry Crafted chef in the kitchen" fill sizes="(min-width: 1024px) 33vw, 50vw" className="object-cover object-[50%_25%]" />
+              <Image src="/images/story-ingredients.jpg" alt="Fresh tomatoes, ginger, garlic, chillies, coriander and whole spices" fill sizes="(min-width: 1024px) 33vw, 50vw" className="object-cover" />
               <p className="on-dark absolute inset-x-0 bottom-0 bg-gradient-to-t from-forest/90 to-transparent p-6 pt-16 text-sm font-medium text-cream">Fresh ingredients and whole spices, prepared every morning.</p>
             </Reveal>
             <Reveal delay={100} className="relative aspect-[4/5] overflow-hidden rounded-[2rem] lg:col-span-4">
               <AmbientVideo src="/videos/unboxing.mp4" poster="/videos/unboxing-poster.jpg" alt="An insulated delivery box being opened to reveal sealed meal trays" sizes="(min-width: 1024px) 33vw, 50vw" />
               <p className="on-dark absolute inset-x-0 bottom-0 bg-gradient-to-t from-forest/90 to-transparent p-6 pt-16 text-sm font-medium text-cream">Packed in insulated boxes to arrive at the right temperature.</p>
             </Reveal>
-            <Reveal delay={200} className="relative flex min-h-[20rem] flex-col justify-between overflow-hidden rounded-[2rem] bg-forest p-8 text-cream sm:col-span-2 lg:col-span-4">
-              <Icon name="sparkle" className="h-6 w-6 text-gold" />
-              <p className="display my-10 text-3xl italic leading-tight text-cream md:text-[2.1rem]">Good curry can&apos;t be hurried. So we take our time, and give you yours back.</p>
+            <Reveal delay={200} className="relative isolate flex flex-col justify-between overflow-hidden rounded-[2rem] bg-forest p-8 text-cream sm:col-span-2 lg:col-span-4">
+              {/* Portrait of our chef, softened just enough to sit behind text. The scrim keeps the quote legible at every size. */}
+              <Image src="/images/chef-portrait.jpg" alt="" aria-hidden="true" fill sizes="(min-width: 1024px) 33vw, 100vw" className="-z-20 object-cover object-[50%_22%]" />
+              <div className="absolute inset-0 -z-10 bg-gradient-to-t from-forest/95 via-forest/60 to-forest/5" aria-hidden="true" />
+              <Icon name="sparkle" className="h-8 w-8 text-gold" />
+              <p className="display mt-10 text-3xl italic leading-tight text-cream md:text-[2.1rem]">Good curry can&apos;t be hurried. So we take our time, and give you yours back.</p>
               <p className="eyebrow mt-8 text-gold">The Curry Crafted kitchen</p>
             </Reveal>
           </div>
@@ -335,22 +316,33 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 9. Testimonials: rendered only when approved reviews exist in src/lib/testimonials.ts */}
+      {/* 9. Testimonials: rendered only when real, approved reviews exist in src/lib/testimonials.ts */}
       {testimonials.length > 0 && (
-        <section className="overflow-x-clip bg-sage py-20 md:py-28" aria-labelledby="reviews-heading">
-          <div className="container-x">
-            <Reveal>
-              <SectionHeading align="center" eyebrow="Customer rewards" title={<span id="reviews-heading" className="font-bold">Words From the Table.</span>} />
-              <p className="mx-auto mt-3 max-w-3xl text-center text-base leading-relaxed text-charcoal/80 md:text-lg">
-                Every review is checked by our team before it’s published — so nothing here is invented.
-              </p>
-            </Reveal>
-            <Reveal delay={120} className="mt-8">
-              <TestimonialCarousel items={testimonials} />
-            </Reveal>
+        <section className="container-x py-20 md:py-28" aria-labelledby="reviews-heading">
+          <Reveal>
+            <SectionHeading align="center" eyebrow="From our customers" title={<span id="reviews-heading">Words From the Table.</span>} />
+          </Reveal>
+          <div className="mt-12 grid gap-6 md:grid-cols-3">
+            {testimonials.slice(0, 3).map((t, i) => (
+              <Reveal key={t.id} delay={i * 100} as="article" className="flex flex-col rounded-3xl bg-white p-7 ring-1 ring-forest/10">
+                <p className="flex gap-1 text-gold" role="img" aria-label={`${t.rating} out of 5 stars`}>
+                  {[0, 1, 2, 3, 4].map((n) => (
+                    <Icon key={n} name="star" className={n < t.rating ? "h-4 w-4" : "h-4 w-4 opacity-25"} />
+                  ))}
+                </p>
+                <blockquote className="display mt-6 flex-1 text-2xl italic leading-snug text-forest">&ldquo;{t.quote}&rdquo;</blockquote>
+                <footer className="mt-8 border-t border-forest/10 pt-5 text-sm">
+                  <p className="font-semibold text-forest">{t.name}</p>
+                  <p className="text-charcoal/60">{t.detail}</p>
+                </footer>
+              </Reveal>
+            ))}
           </div>
         </section>
       )}
+
+      {/* Words From the Table (new): customer reviews carousel, directly before the closing CTA and footer */}
+      <WordsFromTheTable />
 
       {/* 10. Final CTA */}
       <section className="on-dark relative overflow-hidden bg-forest text-cream" aria-labelledby="cta-heading">
@@ -360,7 +352,7 @@ export default async function HomePage() {
           <Reveal className="max-w-3xl">
             <Eyebrow tone="light">Order ahead</Eyebrow>
             <h2 id="cta-heading" className="display mt-5 text-[clamp(2.6rem,6.5vw,5.2rem)] text-cream">
-              Good Food Is Always <em className="text-gold-metal pr-[0.12em]">Worth Planning For.</em>
+              Good Food Is Always <em className="text-gold-metal">Worth Planning For.</em>
             </h2>
             <div className="mt-10 flex flex-wrap gap-3">
               <Link href="/shop" className={btn("gold", "lg")}>

@@ -37,15 +37,32 @@ export function useSchedule(): [ScheduleState, () => void] {
 
 export type SlotChoice = { date: string | null; slotId: string | null };
 
-export function ChilledSlotPicker({ data, value, onChange, idPrefix = "slot" }: { data: ScheduleDTO; value: SlotChoice; onChange: (next: SlotChoice) => void; idPrefix?: string }) {
-  const selected = data.chilled.find((d) => d.date === value.date) ?? null;
+/**
+ * Day and time-slot picker. Used for chilled delivery by default; pass `purpose="collection"` for Click & Collect,
+ * which reads the collection days instead.
+ */
+export function ChilledSlotPicker({
+  data,
+  value,
+  onChange,
+  idPrefix = "slot",
+  purpose = "delivery",
+}: {
+  data: ScheduleDTO;
+  value: SlotChoice;
+  onChange: (next: SlotChoice) => void;
+  idPrefix?: string;
+  purpose?: "delivery" | "collection";
+}) {
+  const days = purpose === "collection" ? data.collection : data.chilled;
+  const selected = days.find((d) => d.date === value.date) ?? null;
   return (
     <div>
       <p id={`${idPrefix}-date-label`} className="text-sm font-semibold text-forest">
-        1. Choose a delivery day
+        1. Choose a {purpose} day
       </p>
       <div role="radiogroup" aria-labelledby={`${idPrefix}-date-label`} className="no-scrollbar -mx-1 mt-3 flex gap-2.5 overflow-x-auto px-1 pb-2">
-        {data.chilled.map((d) => {
+        {days.map((d) => {
           const active = d.date === value.date;
           const full = d.open && d.slots.every((s) => !s.available);
           const disabled = !d.open || full;
@@ -78,7 +95,7 @@ export function ChilledSlotPicker({ data, value, onChange, idPrefix = "slot" }: 
           2. Choose a time slot
         </p>
         {!selected ? (
-          <p className="mt-3 rounded-2xl border border-dashed border-forest/20 px-4 py-5 text-sm text-charcoal/65">Select a delivery day to see the time slots available.</p>
+          <p className="mt-3 rounded-2xl border border-dashed border-forest/20 px-4 py-5 text-sm text-charcoal/65">Select a {purpose} day to see the time slots available.</p>
         ) : (
           <>
             <div role="radiogroup" aria-labelledby={`${idPrefix}-time-label`} className="mt-3 grid gap-2.5 sm:grid-cols-3">
@@ -110,7 +127,7 @@ export function ChilledSlotPicker({ data, value, onChange, idPrefix = "slot" }: 
               })}
             </div>
             <p className="mt-3 flex items-center gap-2 text-xs font-medium text-charcoal/70">
-              <Icon name="clock" className="h-4 w-4 text-forest" /> {selected.cutoffLabel} for delivery on {selected.longLabel}.
+              <Icon name="clock" className="h-4 w-4 text-forest" /> {purpose === "collection" ? `${selected.cutoffLabel}.` : `${selected.cutoffLabel} for delivery on ${selected.longLabel}.`}
             </p>
           </>
         )}

@@ -124,12 +124,19 @@
 }
 
 /* Gold-gradient headline accent text. */
+/* background-clip:text only paints inside the element's own box, so any glyph ink that overhangs it (an italic
+   descender such as the tail of a "y", or a swash on the first or last letter) is cut off. The padding enlarges
+   the painted box past the ink and the equal negative margin cancels it out, so layout does not move. */
 @utility text-gold-metal {
   background-image: var(--gold-metal-text);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
+  padding: 0.2em 0.16em;
+  margin: -0.2em -0.16em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 @utility eyebrow {
@@ -265,9 +272,9 @@
   mask-image: radial-gradient(closest-side, transparent 52%, #000 78%, transparent 100%);
 }
 
-/* ---- Living-photograph hero -------------------------------------------------
-   .hero-cam is sized like object-fit:cover (container-query units) so the canvas FX
-   share the photo's coordinate space at any viewport. */
+/* ---- Hero film ---------------------------------------------------------------
+   .hero-cam is sized like object-fit:cover (container-query units) and pinned to the right, so the bowl
+   (which sits on the right of the 16:9 film) stays clear of the headline at any viewport. */
 .hero-stage {
   position: absolute;
   inset: 0;
@@ -276,24 +283,30 @@
   background: var(--color-forest);
 }
 .hero-cam {
-  --ar: 1.4688;
+  --ar: 1.7778;
   position: absolute;
   width: max(100cqw, calc(100cqh * var(--ar)));
   height: max(100cqh, calc(100cqw / var(--ar)));
   right: 0;
   top: 50%;
   translate: 0 -50%;
-  transform-origin: 78% 55%;
-  animation: cam-push 26s ease-in-out infinite alternate, cam-in 2.4s var(--ease-expo) both;
+  animation: cam-in 1.6s var(--ease-expo) both;
 }
 @media (max-width: 1023px) {
+  /* Phones and tablets: the film is the top of the hero, and the headline begins over its soft lower edge. */
   .hero-cam {
-    right: -18cqw;
-    top: auto;
-    bottom: 0;
+    --film-h: min(78vw, 34rem);
+    top: 0;
+    bottom: auto;
+    right: auto;
+    --film-w: calc(var(--ar) * var(--film-h));
+    /* Bowl sits at roughly two-thirds across the film: centre it, but never leave a gap at either edge. */
+    left: clamp(calc(100cqw - var(--film-w)), calc(52cqw - 0.66 * var(--film-w)), 0px);
     translate: none;
-    height: max(62cqh, calc(130cqw / var(--ar)));
-    width: calc(var(--ar) * max(62cqh, calc(130cqw / var(--ar))));
+    height: var(--film-h);
+    width: var(--film-w);
+    -webkit-mask-image: linear-gradient(180deg, #000 0, #000 52%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0, #000 52%, transparent 100%);
   }
 }
 .hero-layer {
@@ -324,16 +337,12 @@
   background: linear-gradient(90deg, rgba(10, 26, 17, 0.88) 0%, rgba(10, 26, 17, 0.55) 38%, transparent 66%);
 }
 @media (max-width: 1023px) {
+  /* Film stays fully visible at the top; only its lower edge deepens into the forest background behind the text. */
   .hero-scrim {
-    background: linear-gradient(180deg, rgba(10, 26, 17, 0.92) 0%, rgba(10, 26, 17, 0.8) 46%, transparent 70%);
+    background: linear-gradient(180deg, transparent 0, transparent min(46vw, 20rem), rgba(10, 26, 17, 0.72) min(66vw, 28rem), rgba(10, 26, 17, 0.9) min(78vw, 34rem));
   }
-}
-@keyframes cam-push {
-  from {
-    scale: 1;
-  }
-  to {
-    scale: 1.07;
+  .hero-vignette {
+    background: radial-gradient(ellipse 110% 60% at 50% 20%, transparent 55%, rgba(8, 20, 13, 0.5) 100%);
   }
 }
 @keyframes cam-in {
@@ -474,57 +483,40 @@
   }
 }
 
-/* Price slider on the catalogue filters: emerald fill up to the gold thumb, cream track after it.
-   The filled share comes from --fill (0–100%), set inline by the component. */
-.price-range {
-  appearance: none;
-  -webkit-appearance: none;
-  height: 1.5rem;
-  background: transparent;
-  cursor: pointer;
+/* Photo behind an inner-page hero: dark on the text side so copy stays legible, open on the other side so the photo reads. */
+.page-hero-scrim {
+  background:
+    linear-gradient(90deg, rgba(10, 26, 17, 0.94) 0%, rgba(10, 26, 17, 0.8) 36%, rgba(10, 26, 17, 0.3) 68%, rgba(10, 26, 17, 0.12) 100%),
+    linear-gradient(180deg, rgba(10, 26, 17, 0.45) 0%, transparent 28%, transparent 72%, rgba(10, 26, 17, 0.5) 100%);
 }
-.price-range::-webkit-slider-runnable-track {
-  height: 0.375rem;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--color-forest) var(--fill, 100%), color-mix(in srgb, var(--color-forest) 12%, transparent) var(--fill, 100%));
+@media (max-width: 767px) {
+  .page-hero-scrim {
+    background: linear-gradient(180deg, rgba(10, 26, 17, 0.76) 0%, rgba(10, 26, 17, 0.62) 50%, rgba(10, 26, 17, 0.84) 100%);
+  }
 }
-.price-range::-moz-range-track {
-  height: 0.375rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-forest) 12%, transparent);
+/* "Scene" heroes: below lg the photo is a band above the copy (see PageHero), so it only needs a soft edge; from lg up the
+   copy sits on the dark left, as with the other photo heroes. */
+@media (max-width: 1023px) {
+  .page-hero-scrim--scene {
+    background: linear-gradient(180deg, rgba(10, 26, 17, 0.3) 0%, rgba(10, 26, 17, 0) 12rem);
+  }
 }
-.price-range::-moz-range-progress {
-  height: 0.375rem;
-  border-radius: 999px;
-  background: var(--color-forest);
+
+/* The long home-hero subtitle shrinks with the screen so it sits tidily on phones; tablet and up use the normal eyebrow. */
+@media (max-width: 639px) {
+  .eyebrow-fit {
+    font-size: clamp(0.58rem, 2.5vw, 0.68rem);
+    letter-spacing: 0.14em;
+    gap: 0.6rem;
+  }
+  .eyebrow-fit > span:first-child {
+    width: 1.25rem;
+    flex: none;
+  }
 }
-.price-range::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 1rem;
-  height: 1rem;
-  margin-top: -0.3125rem;
-  border-radius: 999px;
-  background: var(--color-gold-muted);
-  border: 2px solid var(--color-gold-deep);
-  box-shadow: 0 1px 3px rgb(15 36 24 / 0.3);
-}
-.price-range::-moz-range-thumb {
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: 999px;
-  background: var(--color-gold-muted);
-  border: 2px solid var(--color-gold-deep);
-  box-shadow: 0 1px 3px rgb(15 36 24 / 0.3);
-}
-.price-range:focus-visible {
-  outline: none;
-}
-.price-range:focus-visible::-webkit-slider-thumb {
-  outline: 2px solid var(--color-forest);
-  outline-offset: 2px;
-}
-.price-range:focus-visible::-moz-range-thumb {
-  outline: 2px solid var(--color-forest);
-  outline-offset: 2px;
+
+@media (max-width: 767px) {
+  body[data-basket-bar] .site-footer {
+    padding-bottom: 5.25rem;
+  }
 }

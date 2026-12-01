@@ -26,13 +26,19 @@ export function OrderTotals({ quote, className }: { quote: Quote; className?: st
           <dd className="tabular-nums">-{formatPrice(quote.rewardDiscountPence)}</dd>
         </div>
       )}
-      {quote.chilled && (
+      {quote.fulfilment === "collection" && (
+        <div className="flex justify-between text-charcoal/85">
+          <dt>Click &amp; Collect</dt>
+          <dd className="tabular-nums">Free</dd>
+        </div>
+      )}
+      {quote.fulfilment !== "collection" && quote.chilled && (
         <div className="flex justify-between text-charcoal/85">
           <dt>Chilled delivery</dt>
           <dd className="tabular-nums">{quote.chilled.status !== "ok" ? "To be confirmed" : quote.chilled.deliveryPence === 0 ? "Free" : formatPrice(quote.chilled.deliveryPence)}</dd>
         </div>
       )}
-      {quote.frozen && (
+      {quote.fulfilment !== "collection" && quote.frozen && (
         <div className="flex justify-between text-charcoal/85">
           <dt>
             Frozen delivery
@@ -173,8 +179,33 @@ function RewardField() {
   );
 }
 
+/** Delivery or Click & Collect for the whole basket. The items stay; only the fulfilment rules change. */
+function FulfilmentSwitch() {
+  const { fulfilment, setFulfilment } = useStore();
+  const options = [
+    { id: "delivery", label: "Delivery", icon: "truck" },
+    { id: "collection", label: "Click & Collect", icon: "bag" },
+  ] as const;
+  return (
+    <div role="group" aria-label="How would you like to receive your order?" className="grid grid-cols-2 gap-1 rounded-btn bg-forest/5 p-1">
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          aria-pressed={fulfilment === o.id}
+          onClick={() => setFulfilment(o.id)}
+          className={cx("flex h-11 items-center justify-center gap-2 rounded-md text-sm font-semibold transition-colors", fulfilment === o.id ? "bg-forest text-cream" : "text-forest hover:bg-forest/10")}
+        >
+          <Icon name={o.icon} className="h-4 w-4" /> {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function BasketView() {
-  const { hydrated, lines, quote, quoteLoading, quoteError, postcode, requestPostcode, user } = useStore();
+  const { hydrated, lines, quote, quoteLoading, quoteError, postcode, requestPostcode, user, fulfilment } = useStore();
+  const collecting = fulfilment === "collection";
 
   if (!hydrated) {
     return (
@@ -240,7 +271,7 @@ export function BasketView() {
               );
             })}
 
-            {quote.chilled && quote.frozen && (
+            {quote.fulfilment === "delivery" && quote.chilled && quote.frozen && (
               <Notice title="Your chilled and frozen meals are delivered separately">
                 Chilled meals arrive in our refrigerated delivery service on the day and slot you choose. Frozen meals are sent by tracked courier and may arrive on a different day. Each range has its own minimum order and delivery charge.
               </Notice>
@@ -248,7 +279,7 @@ export function BasketView() {
           </>
         )}
 
-        <Link href="/shop" className="inline-flex items-center gap-2 text-sm font-semibold text-forest underline underline-offset-4">
+        <Link href={collecting ? "/collect" : "/shop"} className="inline-flex items-center gap-2 text-sm font-semibold text-forest underline underline-offset-4">
           <Icon name="chevron-left" className="h-4 w-4" /> Continue shopping
         </Link>
       </div>
@@ -256,21 +287,32 @@ export function BasketView() {
       <aside aria-label="Order summary" className="h-fit space-y-5 rounded-3xl bg-white p-6 shadow-[var(--shadow-card)] lg:sticky lg:top-24">
         <h2 className="display text-3xl text-forest">Order summary</h2>
 
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-forest/10 px-4 py-3 text-sm">
-          <span className="flex items-center gap-2 text-charcoal/85">
-            <Icon name="pin" className="h-4 w-4 text-forest" />
-            {postcode ? (
-              <>
-                Delivering to <strong className="text-forest">{postcode.postcode}</strong>
-              </>
-            ) : (
-              "No postcode checked yet"
-            )}
-          </span>
-          <button type="button" onClick={() => requestPostcode()} className="font-semibold text-forest underline underline-offset-4">
-            {postcode ? "Change" : "Check"}
-          </button>
-        </div>
+        <FulfilmentSwitch />
+
+        {collecting ? (
+          <div className="flex items-center gap-2 rounded-2xl border border-forest/10 px-4 py-3 text-sm text-charcoal/85">
+            <Icon name="pin" className="h-4 w-4 flex-none text-forest" />
+            <span>
+              Collect from our kitchen. <strong className="text-forest">No postcode needed.</strong>
+            </span>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-forest/10 px-4 py-3 text-sm">
+            <span className="flex items-center gap-2 text-charcoal/85">
+              <Icon name="pin" className="h-4 w-4 text-forest" />
+              {postcode ? (
+                <>
+                  Delivering to <strong className="text-forest">{postcode.postcode}</strong>
+                </>
+              ) : (
+                "No postcode checked yet"
+              )}
+            </span>
+            <button type="button" onClick={() => requestPostcode()} className="font-semibold text-forest underline underline-offset-4">
+              {postcode ? "Change" : "Check"}
+            </button>
+          </div>
+        )}
 
         <PromoField />
         <RewardField />
@@ -302,7 +344,7 @@ export function BasketView() {
             {quoteLoading ? <span className="spinner" /> : <Icon name="lock" className="h-4 w-4" />} Proceed to checkout
           </button>
         )}
-        <p className="text-center text-xs text-charcoal/60">Delivery days are chosen at checkout. Prices are confirmed again before you pay.</p>
+        <p className="text-center text-xs text-charcoal/60">{collecting ? "Your collection day and time are chosen at checkout." : "Delivery days are chosen at checkout."} Prices are confirmed again before you pay.</p>
       </aside>
     </div>
   );

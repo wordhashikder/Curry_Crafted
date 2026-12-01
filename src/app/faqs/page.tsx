@@ -60,7 +60,7 @@ export default async function FaqPage() {
 
   return (
     <>
-      <PageHero crumbs={[{ label: "Home", href: "/" }, { label: "FAQs" }]} eyebrow="Help centre" title={<>Frequently Asked <em className="text-gold-metal pr-[0.1em]">Questions.</em></>} intro="Everything you need to know about ordering ahead, chilled and frozen delivery, payment and rewards." />
+      <PageHero crumbs={[{ label: "Home", href: "/" }, { label: "FAQs" }]} eyebrow="Help centre" title={<>Frequently Asked <em className="text-gold-metal">Questions.</em></>} intro="Everything you need to know about ordering ahead, chilled and frozen delivery, payment and rewards." />
       <div className="container-x grid gap-10 py-12 md:py-16 lg:grid-cols-[15rem_1fr]">
         <nav aria-label="FAQ topics" className="lg:sticky lg:top-24 lg:h-fit">
           <ul className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 lg:mx-0 lg:block lg:space-y-1 lg:px-0">

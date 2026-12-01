@@ -107,7 +107,26 @@ function DeliveryBlock({ product }: { product: ProductDTO }) {
   );
 }
 
-export function PurchasePanel({ product }: { product: ProductDTO }) {
+function CollectionBlock() {
+  return (
+    <div className="rounded-2xl border border-forest/10 bg-sage p-5">
+      <div className="flex items-start gap-3">
+        <span className="grid h-10 w-10 flex-none place-items-center rounded-tile bg-forest text-gold">
+          <Icon name="bag" className="h-4 w-4" />
+        </span>
+        <div>
+          <p className="font-semibold text-forest">Click &amp; Collect from our kitchen</p>
+          <p className="mt-1 text-sm leading-relaxed text-charcoal/80">No postcode needed and no delivery charge. Pay online, then choose a collection day and time slot at checkout.</p>
+          <Link href="/collect" className="mt-3 inline-block font-semibold text-forest underline underline-offset-4">
+            Back to Click &amp; Collect
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function PurchasePanel({ product, collect = false }: { product: ProductDTO; collect?: boolean }) {
   const [variantId, setVariantId] = useState(product.variants[0]?.id ?? "");
   const [qty, setQty] = useState(1);
   const variant = product.variants.find((v) => v.id === variantId) ?? product.variants[0];
@@ -149,13 +168,11 @@ export function PurchasePanel({ product }: { product: ProductDTO }) {
 
       <div className="mt-6 flex flex-wrap items-center gap-4">
         <QuantitySelector value={qty} onChange={setQty} max={product.maxPerOrder} disabled={!product.available} />
-        <AddButton product={product} variantId={variantId} qty={qty} size="lg" label={`Add to Basket · ${formatPrice(total)}`} openDrawer className="flex-1" />
+        <AddButton product={product} variantId={variantId} qty={qty} size="lg" label={`Add to Basket · ${formatPrice(total)}`} openDrawer className="flex-1" collect={collect} />
       </div>
       <p className="mt-3 text-xs text-charcoal/60">Maximum {product.maxPerOrder} per order.</p>
 
-      <div className="mt-6">
-        <DeliveryBlock product={product} />
-      </div>
+      <div className="mt-6">{collect ? <CollectionBlock /> : <DeliveryBlock product={product} />}</div>
 
       {/* Sticky add-to-basket on small screens */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-forest/10 bg-white/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
@@ -166,20 +183,20 @@ export function PurchasePanel({ product }: { product: ProductDTO }) {
               {qty} × {variant?.label}
             </p>
           </div>
-          <AddButton product={product} variantId={variantId} qty={qty} size="md" label={`Add · ${formatPrice(total)}`} openDrawer />
+          <AddButton product={product} variantId={variantId} qty={qty} size="md" label={`Add · ${formatPrice(total)}`} openDrawer collect={collect} />
         </div>
       </div>
     </div>
   );
 }
 
-export function BoughtTogether({ product, companions }: { product: ProductDTO; companions: ProductDTO[] }) {
+export function BoughtTogether({ product, companions, collect = false }: { product: ProductDTO; companions: ProductDTO[]; collect?: boolean }) {
   const { addProducts, postcode } = useStore();
   const all = [product, ...companions];
   const [selected, setSelected] = useState<number[]>(all.filter((p) => p.available).map((p) => p.id));
   const chosen = all.filter((p) => selected.includes(p.id) && p.available);
   const total = chosen.reduce((s, p) => s + p.pricePence, 0);
-  const undeliverable = postcode && (product.range === "chilled" ? !postcode.chilled : !postcode.frozen);
+  const undeliverable = !collect && postcode && (product.range === "chilled" ? !postcode.chilled : !postcode.frozen);
 
   return (
     <div className="rounded-[2rem] bg-white p-6 shadow-[var(--shadow-card)] md:p-9">
@@ -230,7 +247,7 @@ export function BoughtTogether({ product, companions }: { product: ProductDTO; c
           <p className="mt-1 text-3xl font-bold tabular-nums" aria-live="polite">
             {formatPrice(total)}
           </p>
-          <button type="button" disabled={chosen.length === 0 || Boolean(undeliverable)} onClick={() => addProducts(chosen)} className={btn("gold", "md", "mt-5 w-full")}>
+          <button type="button" disabled={chosen.length === 0 || Boolean(undeliverable)} onClick={() => addProducts(chosen, { fulfilment: collect ? "collection" : "delivery" })} className={btn("gold", "md", "mt-5 w-full")}>
             {undeliverable ? `Not available in ${postcode.outward}` : "Add selected to basket"}
           </button>
         </div>

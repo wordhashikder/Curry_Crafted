@@ -13,7 +13,7 @@ import { ALLERGENS, MAIN_CATEGORIES, categoryLabel, rangeLabel } from "@/lib/typ
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<{ collect?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -43,8 +43,9 @@ function Panel({ title, icon, open = false, children }: { title: string; icon: s
   );
 }
 
-export default async function ProductPage({ params }: Props) {
+export default async function ProductPage({ params, searchParams }: Props) {
   const { slug } = await params;
+  const collect = (await searchParams)?.collect === "1"; // arrived from Click & Collect: same dish, collection basket
   const [product, all] = await Promise.all([getProductBySlug(slug), getProducts()]);
   if (!product) notFound();
 
@@ -139,7 +140,7 @@ export default async function ProductPage({ params }: Props) {
           </div>
 
           <div className="mt-7 border-t border-forest/15 pt-7">
-            <PurchasePanel product={product} />
+            <PurchasePanel product={product} collect={collect} />
           </div>
 
           <div id="food-information" className="mt-10 scroll-mt-28 border-t border-forest/15">
@@ -210,7 +211,7 @@ export default async function ProductPage({ params }: Props) {
         <section className="container-x py-12 md:py-16" aria-labelledby="fbt-heading">
           <SectionHeading eyebrow="Complete the meal" title={<span id="fbt-heading">Frequently Bought Together</span>} />
           <div className="mt-8">
-            <BoughtTogether product={product} companions={companions} />
+            <BoughtTogether product={product} companions={companions} collect={collect} />
           </div>
         </section>
       )}
@@ -219,9 +220,9 @@ export default async function ProductPage({ params }: Props) {
         <section className="bg-cream-dark/60 py-16 md:py-20" aria-labelledby="related-heading">
           <div className="container-x">
             <SectionHeading eyebrow={`More from the ${product.range} range`} title={<span id="related-heading">You Might Also Like</span>} />
-            <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
               {related.map((p, i) => (
-                <ProductCard key={p.id} product={p} index={i} />
+                <ProductCard key={p.id} product={p} index={i} collect={collect} />
               ))}
             </div>
           </div>

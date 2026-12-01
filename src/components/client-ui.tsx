@@ -1,7 +1,33 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { Icon, cx } from "./ui";
+
+/**
+ * Brand-logo link. From any page it takes the visitor to the top of the landing page, where the hero is.
+ * Navigating from another route lands at the top of "/" (Next resets scroll on navigation). When the visitor is
+ * already on "/", the default link would do nothing, so the click is handled here: the page jumps straight to the
+ * hero (instantly, not smoothly, so it is immediate from anywhere on a long page) and any #hash or ?query is cleared.
+ * Modified clicks (new tab / window) are left to the browser.
+ */
+export function LogoLink({ children, className, onNavigate }: { children: ReactNode; className?: string; onNavigate?: () => void }) {
+  const pathname = usePathname();
+  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    onNavigate?.();
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (pathname !== "/") return;
+    e.preventDefault();
+    if (window.location.search || window.location.hash) window.history.replaceState(null, "", "/");
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  };
+  return (
+    <Link href="/" aria-label="Curry Crafted home" className={className} onClick={onClick}>
+      {children}
+    </Link>
+  );
+}
 
 /** Scroll-triggered entrance. Content stays visible without JS and under reduced motion (see globals.css). */
 export function Reveal({

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ClearBasketOnce } from "@/components/checkout-flow";
 import { OrderDelivery, OrderItems, formatDateTime } from "@/components/order-summary";
 import { Icon, Notice, btn } from "@/components/ui";
+import { getConfig } from "@/lib/config";
 import { getOrderForViewer } from "@/lib/orders";
 import { formatPrice } from "@/lib/types";
 
@@ -11,6 +12,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Order confirmation", robots: { index: false } };
 
 const STEPS = ["Information", "Address", "Schedule", "Review", "Payment", "Confirmation"];
+const COLLECT_STEPS = ["Information", "Pick-up", "Schedule", "Review", "Payment", "Confirmation"];
 
 export default async function ConfirmationPage({ params }: { params: Promise<{ ref: string }> }) {
   const { ref } = await params;
@@ -31,6 +33,9 @@ export default async function ConfirmationPage({ params }: { params: Promise<{ r
   }
   const { order, items } = found;
   const paid = order.paymentStatus === "paid";
+  const collecting = order.fulfilment === "collection";
+  const config = await getConfig();
+  const pickup = { name: config.collection.location.name, address: config.contact.address, instructions: config.collection.location.instructions };
 
   if (!paid) {
     return (
@@ -57,7 +62,7 @@ export default async function ConfirmationPage({ params }: { params: Promise<{ r
         <div className="grain absolute inset-0 opacity-60" aria-hidden="true" />
         <div className="container-x relative py-12 md:py-16">
           <ol className="mb-10 hidden grid-cols-6 gap-2 sm:grid" aria-label="Checkout progress">
-            {STEPS.map((s, i) => (
+            {(collecting ? COLLECT_STEPS : STEPS).map((s, i) => (
               <li key={s} className="text-center text-[0.68rem] font-bold uppercase tracking-wider text-cream/70">
                 <span className={`mx-auto mb-1.5 grid h-7 w-7 place-items-center rounded-full ${i === 5 ? "bg-gold text-forest ring-4 ring-gold/30" : "bg-cream/15 text-gold"}`}>
                   <Icon name="check" className="h-3.5 w-3.5" />
@@ -71,7 +76,7 @@ export default async function ConfirmationPage({ params }: { params: Promise<{ r
           </span>
           <p className="eyebrow mt-6 text-gold">Step 06 · Order confirmed</p>
           <h1 className="display mt-3 text-[clamp(2.4rem,6vw,4.5rem)]">
-            Thank you, <em className="text-gold-metal pr-[0.1em]">{order.name.split(" ")[0]}.</em>
+            Thank you, <em className="text-gold-metal">{order.name.split(" ")[0]}.</em>
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-cream/85 md:text-lg">Your order is confirmed and our kitchen has it. Keep your order reference handy in case you need to get in touch.</p>
           <dl className="mt-8 grid max-w-3xl gap-4 sm:grid-cols-3">
@@ -97,9 +102,9 @@ export default async function ConfirmationPage({ params }: { params: Promise<{ r
       <section className="container-x grid gap-8 py-10 md:py-14 lg:grid-cols-[1fr_22rem]">
         <div className="space-y-8">
           <div>
-            <h2 className="display mb-4 text-3xl text-forest">Delivery information</h2>
-            <OrderDelivery order={order} items={items} />
-            {items.some((i) => i.range === "chilled") && items.some((i) => i.range === "frozen") && (
+            <h2 className="display mb-4 text-3xl text-forest">{collecting ? "Collection information" : "Delivery information"}</h2>
+            <OrderDelivery order={order} items={items} pickup={pickup} />
+            {!collecting && items.some((i) => i.range === "chilled") && items.some((i) => i.range === "frozen") && (
               <Notice className="mt-4" title="Two separate deliveries">Your chilled and frozen meals are fulfilled separately and may arrive on different days.</Notice>
             )}
           </div>
@@ -112,8 +117,8 @@ export default async function ConfirmationPage({ params }: { params: Promise<{ r
           <h2 className="display text-2xl text-forest">What happens next</h2>
           <ul className="space-y-3 text-sm leading-relaxed text-charcoal/85">
             <li className="flex gap-3"><Icon name="mail" className="mt-0.5 h-4 w-4 flex-none text-forest" /> Confirmation emails to {order.email} will be sent once the email service is connected. For now, this page is your receipt.</li>
-            <li className="flex gap-3"><Icon name="flame" className="mt-0.5 h-4 w-4 flex-none text-forest" /> We cook your dishes to order ahead of your delivery.</li>
-            <li className="flex gap-3"><Icon name="truck" className="mt-0.5 h-4 w-4 flex-none text-forest" /> Your meals arrive as shown under delivery information.</li>
+            <li className="flex gap-3"><Icon name="flame" className="mt-0.5 h-4 w-4 flex-none text-forest" /> {collecting ? "We cook your dishes to order, ready for your collection slot." : "We cook your dishes to order ahead of your delivery."}</li>
+            <li className="flex gap-3"><Icon name={collecting ? "pin" : "truck"} className="mt-0.5 h-4 w-4 flex-none text-forest" /> {collecting ? "Collect your food parcel at the time shown under collection information, and quote your order reference." : "Your meals arrive as shown under delivery information."}</li>
           </ul>
           {order.userId ? (
             <>
@@ -127,7 +132,7 @@ export default async function ConfirmationPage({ params }: { params: Promise<{ r
           ) : (
             <Link href="/register" className={btn("primary", "md", "w-full")}>Create an account for next time</Link>
           )}
-          <Link href="/shop" className={btn("outline", "md", "w-full")}>Continue shopping</Link>
+          <Link href={collecting ? "/collect" : "/shop"} className={btn("outline", "md", "w-full")}>Continue shopping</Link>
         </aside>
       </section>
     </>

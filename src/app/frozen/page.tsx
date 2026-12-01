@@ -20,7 +20,7 @@ export default async function FrozenPage() {
         range="frozen"
         image="/images/collection-frozen.jpg"
         crumbs={[{ label: "Home", href: "/" }, { label: "Shop", href: "/shop" }, { label: "Frozen" }]}
-        title={<>The Frozen <em className="text-gold-metal pr-[0.1em]">Collection.</em></>}
+        title={<>The Frozen <em className="text-gold-metal">Collection.</em></>}
         intro="The same recipes, frozen within hours of cooking to lock in flavour. Stock your freezer and a proper curry is never more than a few minutes away."
         points={[
           { icon: "truck", text: "Delivered UK-wide by tracked courier, packed with ice in insulated boxes." },
@@ -30,7 +30,7 @@ export default async function FrozenPage() {
       />
 
       <section className="container-x py-12 md:py-16" aria-label="Frozen products">
-        <Catalogue products={products} lockedRange="frozen" showLabels />
+        <Catalogue products={products} lockedRange="frozen" />
       </section>
 
       <section className="bg-cream-dark/60 py-16 md:py-20" aria-labelledby="frozen-info">

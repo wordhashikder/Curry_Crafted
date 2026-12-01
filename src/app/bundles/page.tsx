@@ -12,12 +12,12 @@ export default async function BundlesPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHero
+        image={{ src: "/images/hero-bundles.jpg", position: "50% 60%", side: "right" }}
         crumbs={[{ label: "Home", href: "/" }, { label: "Shop", href: "/shop" }, { label: "Meal Bundles" }]}
         eyebrow="Build your box"
-        image="/images/story-packaging.jpg"
         title={
           <>
-            Make Every Meal a Little <em className="text-gold-metal pr-[0.1em]">More Special.</em>
+            Make Every Meal a Little <em className="text-gold-metal">More Special.</em>
           </>
         }
         intro="Pick a bundle, fill it with the mains and sides you love, and watch your saving add up. One fixed price, your choice of dishes."

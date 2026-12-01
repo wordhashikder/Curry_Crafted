@@ -7,7 +7,37 @@ export function formatDateTime(date: Date): string {
   return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "long", year: "numeric" }).format(date);
 }
 
-export function OrderDelivery({ order, items }: { order: OrderRow; items: OrderItemRow[] }) {
+export type PickupPoint = { name: string; address: string; instructions: string };
+
+export function OrderDelivery({ order, items, pickup }: { order: OrderRow; items: OrderItemRow[]; pickup?: PickupPoint }) {
+  if (order.fulfilment === "collection") {
+    return (
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="rounded-2xl border border-forest/10 bg-white p-5 text-sm">
+          <p className="flex items-center gap-2 font-semibold text-forest">
+            <Icon name="calendar" className="h-4 w-4" /> Collection time
+          </p>
+          <p className="mt-2 font-semibold text-forest">{order.collectionSlotLabel ?? "Collection slot to be confirmed"}</p>
+          <p className="mt-1 text-charcoal/75">Please bring your order reference: {order.reference}.</p>
+        </div>
+        <div className="rounded-2xl border border-forest/10 bg-white p-5 text-sm">
+          <p className="flex items-center gap-2 font-semibold text-forest">
+            <Icon name="pin" className="h-4 w-4" /> Collect from
+          </p>
+          <p className="mt-2 leading-relaxed text-charcoal/85">
+            {pickup?.name ?? "Curry Crafted kitchen"}
+            {pickup?.address && (
+              <>
+                <br />
+                {pickup.address}
+              </>
+            )}
+          </p>
+          {pickup?.instructions && <p className="mt-1 text-charcoal/75">{pickup.instructions}</p>}
+        </div>
+      </div>
+    );
+  }
   const hasChilled = items.some((i) => i.range === "chilled");
   const hasFrozen = items.some((i) => i.range === "frozen");
   return (
@@ -89,13 +119,19 @@ export function OrderItems({ order, items }: { order: OrderRow; items: OrderItem
             <dd className="tabular-nums">-{formatPrice(order.rewardDiscountPence)}</dd>
           </div>
         )}
-        {items.some((i) => i.range === "chilled") && (
+        {order.fulfilment === "collection" && (
+          <div className="flex justify-between text-charcoal/85">
+            <dt>Click &amp; Collect</dt>
+            <dd className="tabular-nums">Free</dd>
+          </div>
+        )}
+        {order.fulfilment !== "collection" && items.some((i) => i.range === "chilled") && (
           <div className="flex justify-between text-charcoal/85">
             <dt>Chilled delivery</dt>
             <dd className="tabular-nums">{order.chilledDeliveryPence === 0 ? "Free" : formatPrice(order.chilledDeliveryPence)}</dd>
           </div>
         )}
-        {items.some((i) => i.range === "frozen") && (
+        {order.fulfilment !== "collection" && items.some((i) => i.range === "frozen") && (
           <div className="flex justify-between text-charcoal/85">
             <dt>Frozen delivery</dt>
             <dd className="tabular-nums">{order.frozenDeliveryPence === 0 ? "Free" : formatPrice(order.frozenDeliveryPence)}</dd>

@@ -6,11 +6,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { formatPrice, type AddressDTO } from "@/lib/types";
 import { OrderTotals } from "./basket-view";
+import type { PickupPoint } from "./order-summary";
 import { ChilledSlotPicker, FrozenEstimate, ScheduleSkeleton, useSchedule, type SlotChoice } from "./schedule";
 import { useStore } from "./store";
 import { Field, Icon, Notice, RangeBadge, btn, cx, inputClass } from "./ui";
 
 const STEPS = ["Information", "Address", "Schedule", "Review", "Payment", "Confirmation"];
+const COLLECT_STEPS = ["Information", "Pick-up", "Schedule", "Review", "Payment", "Confirmation"];
 const SESSION_KEY = "cc_checkout_v1";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_RE = /^[0-9+()\s-]{7,20}$/;
@@ -37,10 +39,14 @@ function StepShell({ index, title, intro, children }: { index: number; title: st
   );
 }
 
-export function CheckoutFlow({ stripeEnabled, guestCheckout, savedAddresses, paymentCancelled }: { stripeEnabled: boolean; guestCheckout: boolean; savedAddresses: AddressDTO[]; paymentCancelled: boolean }) {
+export function CheckoutFlow({ stripeEnabled, guestCheckout, savedAddresses, paymentCancelled, pickup }: {
+  pickup: PickupPoint;
+  stripeEnabled: boolean; guestCheckout: boolean; savedAddresses: AddressDTO[]; paymentCancelled: boolean }) {
   const router = useRouter();
-  const { hydrated, user, lines, quote, setQuote, quoteLoading, checkPostcode, postcode, removeLine, promoCode, redeemPoints, clearCart, toast } = useStore();
+  const { hydrated, user, lines, quote, setQuote, quoteLoading, checkPostcode, postcode, removeLine, promoCode, redeemPoints, clearCart, toast, fulfilment } = useStore();
   const [schedule, reloadSchedule] = useSchedule();
+  const collecting = fulfilment === "collection";
+  const steps = collecting ? COLLECT_STEPS : STEPS;
 
   const defaultAddress = savedAddresses.find((a) => a.isDefault) ?? savedAddresses[0] ?? null;
   const [step, setStep] = useState(0);
@@ -151,6 +157,8 @@ export function CheckoutFlow({ stripeEnabled, guestCheckout, savedAddresses, pay
   const hasFrozen = Boolean(quote?.frozen);
   const selectedDate = schedule.status === "ready" ? schedule.data.chilled.find((d) => d.date === choice.date) : undefined;
   const selectedSlot = selectedDate?.slots.find((s) => s.id === choice.slotId);
+  const selectedCollectionDate = schedule.status === "ready" ? schedule.data.collection.find((d) => d.date === choice.date) : undefined;
+  const selectedCollectionSlot = selectedCollectionDate?.slots.find((s) => s.id === choice.slotId);
 
   /* ---------------- Step handlers ---------------- */
 
@@ -196,6 +204,14 @@ export function CheckoutFlow({ stripeEnabled, guestCheckout, savedAddresses, pay
 
   const submitSchedule = (e: FormEvent) => {
     e.preventDefault();
+    if (collecting) {
+      if (!selectedCollectionDate?.open || !selectedCollectionSlot?.available) {
+        setStepError("Choose a collection day and an available time slot.");
+        return;
+      }
+      goTo(3);
+      return;
+    }
     if (hasChilled && (!selectedDate?.open || !selectedSlot?.available)) {
       setStepError("Choose a delivery day and an available time slot for your chilled meals.");
       return;
@@ -215,12 +231,16 @@ export function CheckoutFlow({ stripeEnabled, guestCheckout, savedAddresses, pay
         body: JSON.stringify({
           lines,
           customer,
-          address,
-          chilledDate: choice.date,
-          chilledSlotId: choice.slotId,
+          fulfilment,
+          // Collection orders have no delivery address and book a collection slot instead of a delivery slot.
+          address: collecting ? { line1: "", line2: "", city: "", postcode: "" } : address,
+          chilledDate: collecting ? null : choice.date,
+          chilledSlotId: collecting ? null : choice.slotId,
+          collectionDate: collecting ? choice.date : null,
+          collectionSlotId: collecting ? choice.slotId : null,
           promoCode,
           redeemPoints: quote.rewards.applied,
-          saveAddress: saveAddress && addressId === "new",
+          saveAddress: !collecting && saveAddress && addressId === "new",
           idempotencyKey: attemptKey.current,
           expectedTotalPence: quote.totalPence,
         }),
@@ -311,10 +331,10 @@ export function CheckoutFlow({ stripeEnabled, guestCheckout, savedAddresses, pay
       {/* Progress */}
       <nav aria-label="Checkout progress" className="mb-8">
         <div className="relative h-1 overflow-hidden rounded-full bg-forest/10">
-          <div className="progress-fill absolute inset-y-0 left-0 rounded-full bg-forest" style={{ width: `${((step + 0.5) / STEPS.length) * 100}%` }} />
+          <div className="progress-fill absolute inset-y-0 left-0 rounded-full bg-forest" style={{ width: `${((step + 0.5) / steps.length) * 100}%` }} />
         </div>
         <ol className="mt-3 grid grid-cols-6 gap-1">
-          {STEPS.map((label, i) => {
+          {steps.map((label, i) => {
             const state = i < step ? "done" : i === step ? "current" : "todo";
             const clickable = i < step && step < 4 && payState !== "processing";
             return (
@@ -335,7 +355,7 @@ export function CheckoutFlow({ stripeEnabled, guestCheckout, savedAddresses, pay
             );
           })}
         </ol>
-        <p className="mt-1 text-center text-xs font-semibold text-forest sm:hidden">{STEPS[step]}</p>
+        <p className="mt-1 text-center text-xs font-semibold text-forest sm:hidden">{steps[step]}</p>
       </nav>
 
       <div className="grid gap-8 lg:grid-cols-[1fr_24rem] lg:gap-12">
@@ -356,7 +376,7 @@ export function CheckoutFlow({ stripeEnabled, guestCheckout, savedAddresses, pay
 
           {/* STEP 01 */}
           {step === 0 && (
-            <StepShell index={0} title="Your details" intro="We'll use these to send your order confirmation and delivery updates.">
+            <StepShell index={0} title="Your details" intro={collecting ? "We'll use these to send your order confirmation and collection updates." : "We'll use these to send your order confirmation and delivery updates."}>
               {!user && (
                 <p className="mb-6 rounded-2xl bg-sage px-4 py-3 text-sm text-charcoal/85">
                   Checking out as a guest.{" "}
@@ -373,7 +393,7 @@ export function CheckoutFlow({ stripeEnabled, guestCheckout, savedAddresses, pay
                 <Field label="Email" htmlFor="email" error={errors.email}>
                   {input("email", { type: "email", value: customer.email, onChange: (e) => setCustomer({ ...customer, email: e.target.value }), autoComplete: "email" })}
                 </Field>
-                <Field label="Telephone number" htmlFor="phone" error={errors.phone} hint="For delivery updates on the day.">
+                <Field label="Telephone number" htmlFor="phone" error={errors.phone} hint={collecting ? "So we can reach you about your collection." : "For delivery updates on the day."}>
                   {input("phone", { type: "tel", value: customer.phone, onChange: (e) => setCustomer({ ...customer, phone: e.target.value }), autoComplete: "tel" })}
                 </Field>
                 <div className="sm:col-span-2">
@@ -386,7 +406,26 @@ export function CheckoutFlow({ stripeEnabled, guestCheckout, savedAddresses, pay
           )}
 
           {/* STEP 02 */}
-          {step === 1 && (
+          {step === 1 && collecting && (
+            <StepShell index={1} title="Pick-up point" intro="Your order is collected from our kitchen. There's no delivery address to enter and no delivery charge.">
+              <div className="rounded-2xl border border-forest/10 bg-sage p-5 text-sm">
+                <p className="flex items-center gap-2 font-semibold text-forest">
+                  <Icon name="pin" className="h-5 w-5" /> {pickup.name}
+                </p>
+                <p className="mt-2 leading-relaxed text-charcoal/85">{pickup.address}</p>
+                <p className="mt-2 leading-relaxed text-charcoal/75">{pickup.instructions}</p>
+              </div>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <button type="button" onClick={() => goTo(0)} className={btn("outline", "lg")}>
+                  Back
+                </button>
+                <button type="button" onClick={() => goTo(2)} disabled={Boolean(blocked)} className={btn("primary", "lg", "flex-1 sm:flex-none")}>
+                  Choose collection time <Icon name="arrow-right" className="h-4 w-4" />
+                </button>
+              </div>
+            </StepShell>
+          )}
+          {step === 1 && !collecting && (
             <StepShell index={1} title="Delivery address" intro="Your postcode decides which ranges we can deliver, so we validate it here before you choose a delivery day.">
               <form onSubmit={submitAddress} noValidate className="space-y-6">
                 {savedAddresses.length > 0 && (
@@ -497,7 +536,55 @@ export function CheckoutFlow({ stripeEnabled, guestCheckout, savedAddresses, pay
           )}
 
           {/* STEP 03 */}
-          {step === 2 && (
+          {step === 2 && collecting && (
+            <StepShell index={2} title="Collection time" intro="Choose when you'd like to collect. Everything is cooked to order, so we need a little notice.">
+              <form onSubmit={submitSchedule} className="space-y-6">
+                {schedule.status === "loading" && <ScheduleSkeleton />}
+                {schedule.status === "error" && (
+                  <Notice tone="error" title="We couldn't load collection times">
+                    {schedule.message}
+                    <button type="button" onClick={reloadSchedule} className={btn("outline", "sm", "mt-3 flex")}>
+                      <Icon name="refresh" className="h-4 w-4" /> Try again
+                    </button>
+                  </Notice>
+                )}
+                {schedule.status === "ready" && (
+                  <div className="rounded-2xl border border-forest/10 p-5">
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-chip bg-forest px-3 py-1.5 text-[0.66rem] font-bold uppercase tracking-wider text-gold">
+                        <Icon name="bag" className="h-3.5 w-3.5" /> Click &amp; Collect
+                      </span>
+                      <span className="text-xs font-medium text-charcoal/65">Collect from {pickup.name}</span>
+                    </div>
+                    {schedule.data.collection.length === 0 ? (
+                      <Notice title="No collection times are open right now">Please check back soon, or choose delivery from your basket instead.</Notice>
+                    ) : (
+                      <ChilledSlotPicker
+                        data={schedule.data}
+                        value={choice}
+                        purpose="collection"
+                        onChange={(c) => {
+                          setChoice(c);
+                          setStepError(null);
+                        }}
+                        idPrefix="checkout-collect"
+                      />
+                    )}
+                  </div>
+                )}
+                {stepError && <Notice tone="error">{stepError}</Notice>}
+                <div className="flex flex-wrap gap-3">
+                  <button type="button" onClick={() => goTo(1)} className={btn("outline", "lg")}>
+                    Back
+                  </button>
+                  <button type="submit" disabled={schedule.status !== "ready" || Boolean(blocked)} className={btn("primary", "lg", "flex-1 sm:flex-none")}>
+                    Continue to review <Icon name="arrow-right" className="h-4 w-4" />
+                  </button>
+                </div>
+              </form>
+            </StepShell>
+          )}
+          {step === 2 && !collecting && (
             <StepShell index={2} title="Delivery schedule" intro={hasChilled && hasFrozen ? "Your order contains both ranges. They are fulfilled separately, so each has its own arrangement below." : undefined}>
               <form onSubmit={submitSchedule} className="space-y-6">
                 {schedule.status === "loading" && <ScheduleSkeleton />}
@@ -576,22 +663,30 @@ export function CheckoutFlow({ stripeEnabled, guestCheckout, savedAddresses, pay
                 </div>
                 <div className="rounded-2xl border border-forest/10 p-4 text-sm">
                   <div className="flex items-center justify-between">
-                    <p className="font-semibold text-forest">Deliver to</p>
+                    <p className="font-semibold text-forest">{collecting ? "Collect from" : "Deliver to"}</p>
                     <button type="button" onClick={() => goTo(1)} className="text-xs font-semibold text-forest underline underline-offset-4">
                       Edit
                     </button>
                   </div>
-                  <p className="mt-2 leading-relaxed text-charcoal/85">
-                    {address.line1}
-                    {address.line2 && (
-                      <>
-                        <br />
-                        {address.line2}
-                      </>
-                    )}
-                    <br />
-                    {address.city}, {address.postcode}
-                  </p>
+                  {collecting ? (
+                    <p className="mt-2 leading-relaxed text-charcoal/85">
+                      {pickup.name}
+                      <br />
+                      {pickup.address}
+                    </p>
+                  ) : (
+                    <p className="mt-2 leading-relaxed text-charcoal/85">
+                      {address.line1}
+                      {address.line2 && (
+                        <>
+                          <br />
+                          {address.line2}
+                        </>
+                      )}
+                      <br />
+                      {address.city}, {address.postcode}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -604,12 +699,16 @@ export function CheckoutFlow({ stripeEnabled, guestCheckout, savedAddresses, pay
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <RangeBadge range={range} />
                       <button type="button" onClick={() => goTo(2)} className="text-xs font-semibold text-forest underline underline-offset-4">
-                        Change delivery
+                        {collecting ? "Change collection time" : "Change delivery"}
                       </button>
                     </div>
                     <p className="mt-3 flex items-start gap-2 text-sm font-medium text-forest">
-                      <Icon name={range === "chilled" ? "calendar" : "truck"} className="mt-0.5 h-4 w-4 flex-none" />
-                      {range === "chilled"
+                      <Icon name={collecting ? "bag" : range === "chilled" ? "calendar" : "truck"} className="mt-0.5 h-4 w-4 flex-none" />
+                      {collecting
+                        ? selectedCollectionDate && selectedCollectionSlot
+                          ? `Collect ${selectedCollectionDate.longLabel}, ${selectedCollectionSlot.label}`
+                          : "No collection slot chosen yet"
+                        : range === "chilled"
                         ? selectedDate && selectedSlot
                           ? `${selectedDate.longLabel}, ${selectedSlot.label}`
                           : "No delivery slot chosen yet"
@@ -652,7 +751,7 @@ export function CheckoutFlow({ stripeEnabled, guestCheckout, savedAddresses, pay
                 <button type="button" onClick={() => goTo(2)} className={btn("outline", "lg")}>
                   Back
                 </button>
-                <button type="button" onClick={placeOrder} disabled={busy || quoteLoading || !quote.canCheckout || (hasChilled && !selectedSlot)} className={btn("primary", "lg", "flex-1 sm:flex-none")}>
+                <button type="button" onClick={placeOrder} disabled={busy || quoteLoading || !quote.canCheckout || (collecting ? !selectedCollectionSlot : hasChilled && !selectedSlot)} className={btn("primary", "lg", "flex-1 sm:flex-none")}>
                   {busy ? (
                     <>
                       <span className="spinner" /> Preparing your order…
@@ -788,7 +887,7 @@ export function CheckoutFlow({ stripeEnabled, guestCheckout, savedAddresses, pay
             </>
           )}
           <p className="mt-5 flex items-center gap-2 text-xs text-charcoal/65">
-            <Icon name="lock" className="h-4 w-4 text-forest" /> Delivery charges are shown before you pay.
+            <Icon name="lock" className="h-4 w-4 text-forest" /> {collecting ? "No delivery charge with Click & Collect." : "Delivery charges are shown before you pay."}
           </p>
         </aside>
       </div>

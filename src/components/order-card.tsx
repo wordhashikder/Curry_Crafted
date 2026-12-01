@@ -35,10 +35,11 @@ export function OrderCard({ order, items }: { order: OrderRow; items: OrderItemR
           <dd className="mt-0.5 font-bold tabular-nums text-forest">{formatPrice(order.totalPence)}</dd>
         </div>
         <div>
-          <dt className="text-xs font-semibold uppercase tracking-wider text-charcoal/60">Delivery</dt>
+          <dt className="text-xs font-semibold uppercase tracking-wider text-charcoal/60">{order.fulfilment === "collection" ? "Collection" : "Delivery"}</dt>
           <dd className="mt-0.5 space-y-1 font-medium text-charcoal">
-            {hasChilled && <span className="flex items-start gap-1.5"><Icon name="drop" className="mt-0.5 h-3.5 w-3.5 flex-none text-forest" />{order.chilledSlotLabel}</span>}
-            {hasFrozen && <span className="flex items-start gap-1.5"><Icon name="snowflake" className="mt-0.5 h-3.5 w-3.5 flex-none text-forest" />{order.frozenEstimate}</span>}
+            {order.fulfilment === "collection" && <span className="flex items-start gap-1.5"><Icon name="bag" className="mt-0.5 h-3.5 w-3.5 flex-none text-forest" />{order.collectionSlotLabel}</span>}
+            {order.fulfilment !== "collection" && hasChilled && <span className="flex items-start gap-1.5"><Icon name="drop" className="mt-0.5 h-3.5 w-3.5 flex-none text-forest" />{order.chilledSlotLabel}</span>}
+            {order.fulfilment !== "collection" && hasFrozen && <span className="flex items-start gap-1.5"><Icon name="snowflake" className="mt-0.5 h-3.5 w-3.5 flex-none text-forest" />{order.frozenEstimate}</span>}
           </dd>
         </div>
       </dl>

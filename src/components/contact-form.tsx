@@ -1,10 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { Field, Icon, Notice, SampleNote, btn, cx, inputClass } from "./ui";
-
-/** Shown in the form until submissions are wired to a real inbox (the preview API only keeps them in server memory). */
-const BACKEND_NOTE = "Preview build: messages are kept in this demo server's memory only. They are not emailed to anyone yet and are lost when the server restarts.";
+import { Field, Icon, Notice, btn, cx, inputClass } from "./ui";
 
 const TOPICS = ["General enquiry", "An existing order", "Chilled delivery", "Frozen delivery", "Allergens & food information", "Rewards & referrals", "Something else"];
 
@@ -52,8 +49,7 @@ export function ContactForm() {
           <Icon name="check" className="h-7 w-7" />
         </span>
         <p className="display mt-5 text-3xl text-forest">Message received</p>
-        <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-charcoal/80">Thank you, {form.name.split(" ")[0]}. We&apos;ve received your message and will reply to {form.email}.</p>
-        <SampleNote className="mx-auto mt-5 max-w-md text-left">{BACKEND_NOTE}</SampleNote>
+        <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-charcoal/80">Thank you, {form.name.split(" ")[0]}. Your message has been saved for the Curry Crafted team, who will reply to {form.email}.</p>
         <button type="button" onClick={() => { setForm({ name: "", email: "", topic: TOPICS[0], message: "" }); setState("idle"); }} className={btn("outline", "sm", "mt-6")}>
           Send another message
         </button>
@@ -85,7 +81,6 @@ export function ContactForm() {
         <button type="submit" disabled={state === "loading"} className={btn("primary", "lg")}>
           {state === "loading" ? <><span className="spinner" /> Sending…</> : "Send message"}
         </button>
-        <SampleNote className="mt-5">{BACKEND_NOTE}</SampleNote>
       </div>
     </form>
   );

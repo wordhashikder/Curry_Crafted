@@ -5,6 +5,7 @@ import { ReorderButton } from "@/components/account-ui";
 import { OrderDelivery, OrderItems, formatDateTime } from "@/components/order-summary";
 import { Breadcrumbs } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
+import { getConfig } from "@/lib/config";
 import { ORDER_STATUS_LABELS, getOrderForViewer } from "@/lib/orders";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,9 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ re
   const found = await getOrderForViewer(ref);
   if (found.status !== "ok" || found.order.userId !== user.id) notFound();
   const { order, items } = found;
+  const config = await getConfig();
+  const collecting = order.fulfilment === "collection";
+  const pickup = { name: config.collection.location.name, address: config.contact.address, instructions: config.collection.location.instructions };
   return (
     <div className="space-y-8">
       <Breadcrumbs items={[{ label: "My Orders", href: "/account/orders" }, { label: order.reference }]} />
@@ -29,8 +33,8 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ re
         <ReorderButton reference={order.reference} size="md" label="Reorder these items" />
       </div>
       <section aria-labelledby="od-delivery">
-        <h2 id="od-delivery" className="display mb-4 text-2xl text-forest">Delivery information</h2>
-        <OrderDelivery order={order} items={items} />
+        <h2 id="od-delivery" className="display mb-4 text-2xl text-forest">{collecting ? "Collection information" : "Delivery information"}</h2>
+        <OrderDelivery order={order} items={items} pickup={pickup} />
       </section>
       <section aria-labelledby="od-items">
         <h2 id="od-items" className="display mb-4 text-2xl text-forest">Purchased products</h2>

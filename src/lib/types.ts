@@ -2,6 +2,9 @@
 
 export type Range = "chilled" | "frozen";
 
+/** How an order reaches the customer: delivered to their door, or collected from the kitchen ("Click & Collect"). */
+export type Fulfilment = "delivery" | "collection";
+
 export const CATEGORIES = [
   { id: "chicken", label: "Chicken" },
   { id: "lamb", label: "Lamb" },
@@ -95,35 +98,6 @@ export type BundleDTO = {
 
 export type BundleSelection = { productId: number; qty: number };
 
-/** One dish inside a bundle, as priced by the server. The optional fields are absent on orders placed before they existed. */
-export type BundleContent = {
-  productId: number;
-  name: string;
-  qty: number;
-  kind?: "main" | "side";
-  /** Today's single-portion price of the dish (what it costs bought separately). */
-  unitPricePence?: number;
-  image?: string;
-  variantLabel?: string | null;
-};
-
-/** Server-side validation and pricing of one bundle (POST /api/bundles/price and basket quote lines). */
-export type BundlePricing = {
-  bundleId: number;
-  range: Range;
-  mainsCount: number;
-  sidesCount: number;
-  mainsSelected: number;
-  sidesSelected: number;
-  items: BundleContent[];
-  valid: boolean;
-  problems: string[];
-  bundlePricePence: number;
-  separatelyPence: number;
-  /** separatelyPence - bundlePricePence. Can be negative when cheap dishes are chosen. */
-  savingPence: number;
-};
-
 export type CartLine =
   | { key: string; type: "product"; productId: number; variantId: string; qty: number }
   | { key: string; type: "bundle"; bundleId: number; selections: BundleSelection[]; qty: number };
@@ -156,9 +130,7 @@ export type QuoteLine = {
   /** Delivery eligibility for this line's range has been confirmed. */
   eligible: boolean;
   issue: string | null;
-  contents: BundleContent[] | null;
-  /** Bundle lines only: value of one bundle's dishes bought separately, and the saving per bundle. */
-  bundle?: { separatelyPence: number; savingPence: number; mainsCount: number; sidesCount: number } | null;
+  contents: { productId: number; name: string; qty: number }[] | null;
 };
 
 export type GroupSummary = {
@@ -176,6 +148,7 @@ export type GroupSummary = {
 };
 
 export type Quote = {
+  fulfilment: Fulfilment;
   lines: QuoteLine[];
   chilled: GroupSummary | null;
   frozen: GroupSummary | null;
@@ -236,7 +209,20 @@ export type FrozenEstimateDTO = {
   estimateLabel: string;
   cutoffLabel: string;
 };
-export type ScheduleDTO = { chilled: ScheduleDateDTO[]; frozen: FrozenEstimateDTO };
+export type ScheduleDTO = { chilled: ScheduleDateDTO[]; frozen: FrozenEstimateDTO; collection: ScheduleDateDTO[] };
+
+/** Click & Collect: pick-up from the kitchen, with its own bookable days, time slots and lead time. */
+export type CollectionConfig = {
+  enabled: boolean;
+  minOrderPence: number;
+  /** Minimum notice, in hours, between ordering and the start of a collection slot. */
+  leadHours: number;
+  collectionWeekdays: number[]; // 0 = Sunday
+  slots: { id: string; label: string; startHour: number }[];
+  capacityPerSlot: number;
+  horizonDays: number;
+  location: { name: string; instructions: string };
+};
 
 export type StoreConfig = {
   delivery: {
@@ -251,6 +237,7 @@ export type StoreConfig = {
     cutoffDaysBefore: number;
     horizonDays: number;
   };
+  collection: CollectionConfig;
   frozenSchedule: { dispatchWeekdays: number[]; cutoffHour: number; transitDaysMin: number; transitDaysMax: number };
   rewards: {
     pointsPerPound: number;

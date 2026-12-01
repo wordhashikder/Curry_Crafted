@@ -36,19 +36,13 @@ export function LineItem({ line, compact = false, onNavigate }: { line: QuoteLin
         </div>
 
         {line.contents && line.contents.length > 0 && (
-          <ul className="mt-2 text-xs leading-relaxed text-charcoal/70" aria-label={`${line.name} contents`}>
+          <ul className="mt-2 text-xs leading-relaxed text-charcoal/70">
             {line.contents.map((c) => (
               <li key={c.productId}>
                 {c.qty} × {c.name}
-                {c.kind && <span className="text-charcoal/45"> · {c.kind}</span>}
               </li>
             ))}
           </ul>
-        )}
-        {line.type === "bundle" && line.bundle && line.bundle.savingPence > 0 && line.purchasable && (
-          <p className="mt-1.5 text-xs font-semibold text-gold-deep">
-            You save {formatPrice(line.bundle.savingPence * line.qty)} vs buying separately ({formatPrice(line.bundle.separatelyPence * line.qty)})
-          </p>
         )}
 
         {line.issue && (
@@ -77,7 +71,7 @@ export function GroupHeader({ group, compact = false }: { group: GroupSummary; c
   const { requestPostcode } = useStore();
   const title = group.range === "chilled" ? "Chilled Meals" : "Frozen Meals";
   const bad = group.status !== "ok";
-  const pct = Math.min(100, Math.round((group.subtotalPence / group.minOrderPence) * 100));
+  const pct = group.minOrderPence > 0 ? Math.min(100, Math.round((group.subtotalPence / group.minOrderPence) * 100)) : 100;
   return (
     <div className={cx("rounded-2xl border p-4", bad ? "border-danger/25 bg-danger-soft" : "border-forest/10 bg-sage")}>
       <div className="flex items-center justify-between gap-3">
@@ -101,7 +95,7 @@ export function GroupHeader({ group, compact = false }: { group: GroupSummary; c
           Browse the frozen range instead <Icon name="arrow-right" className="h-3.5 w-3.5" />
         </Link>
       )}
-      {group.status === "ok" && (
+      {group.status === "ok" && group.minOrderPence > 0 && (
         <div className="mt-3">
           <div className="h-1.5 overflow-hidden rounded-full bg-forest/10" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`${title} minimum order progress`}>
             <div className={cx("progress-fill h-full rounded-full", pct >= 100 ? "bg-forest" : "bg-gold-muted")} style={{ width: `${pct}%` }} />
@@ -235,7 +229,7 @@ export function CartDrawer() {
                     <dd className="tabular-nums">{formatPrice(quote.subtotalPence)}</dd>
                   </div>
                   <div className="flex justify-between text-charcoal/80">
-                    <dt>Delivery</dt>
+                    <dt>{quote.fulfilment === "collection" ? "Click & Collect" : "Delivery"}</dt>
                     <dd className="tabular-nums">{quote.deliveryPence === 0 ? "Free" : formatPrice(quote.deliveryPence)}</dd>
                   </div>
                   {quote.discountPence + quote.rewardDiscountPence > 0 && (

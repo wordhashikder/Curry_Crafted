@@ -5,13 +5,14 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CATEGORIES, formatPrice, type Range } from "@/lib/types";
-import { useDialog } from "./client-ui";
+import { LogoLink, useDialog } from "./client-ui";
 import { useStore } from "./store";
 import { Icon, Logo, RangeBadge, btn, cx } from "./ui";
 
 const NAV = [
   { href: "/", label: "Home" },
   { href: "/shop", label: "Shop", menu: true },
+  { href: "/collect", label: "Collect" },
   { href: "/chilled", label: "Chilled" },
   { href: "/frozen", label: "Frozen" },
   { href: "/bundles", label: "Meal Bundles" },
@@ -146,7 +147,9 @@ function MobileNav({ onClose, pathname }: { onClose: () => void; pathname: strin
       <div className="fade-in absolute inset-0 bg-black/60" onClick={onClose} aria-hidden="true" />
       <div ref={ref} role="dialog" aria-modal="true" aria-label="Menu" className="on-dark toast absolute inset-y-0 right-0 flex w-full max-w-sm flex-col overflow-y-auto bg-forest text-cream">
         <div className="flex items-center justify-between px-5 py-4">
-          <Logo compact />
+          <LogoLink onNavigate={onClose}>
+            <Logo compact />
+          </LogoLink>
           <button type="button" onClick={onClose} aria-label="Close menu" className="grid h-11 w-11 place-items-center rounded-btn hover:bg-cream/10">
             <Icon name="close" />
           </button>
@@ -157,7 +160,7 @@ function MobileNav({ onClose, pathname }: { onClose: () => void; pathname: strin
               const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
               return (
                 <li key={item.href} className="fade-up border-b border-cream/10" style={{ ["--i" as string]: i * 0.4 - 2 }}>
-                  <Link href={item.href} onClick={onClose} aria-current={active ? "page" : undefined} className={cx("display flex items-center justify-between py-4 text-3xl", active ? "text-gold" : "text-cream")}>
+                  <Link href={item.href} onClick={onClose} aria-current={active ? "page" : undefined} className={cx("display flex items-center justify-between py-2.5 text-[1.4rem] leading-tight sm:py-4 sm:text-3xl", active ? "text-gold" : "text-cream")}>
                     {item.label}
                     <Icon name="arrow-right" className="h-5 w-5 opacity-60" />
                   </Link>
@@ -245,13 +248,13 @@ export function Header() {
     return (
       <header className="on-dark sticky top-0 z-40 bg-forest text-cream">
         <div className="container-x flex h-16 items-center justify-between">
-          <Link href="/" aria-label="Curry Crafted home">
+          <LogoLink>
             <Logo compact />
-          </Link>
+          </LogoLink>
           <p className="hidden items-center gap-2 text-sm font-medium text-cream/80 sm:flex">
             <Icon name="lock" className="h-4 w-4 text-gold" /> Secure checkout
           </p>
-          <Link href="/basket" className="text-sm font-semibold text-gold underline-offset-4 hover:underline">
+          <Link href="/basket" className="-mr-2 inline-flex min-h-11 items-center px-2 text-sm font-semibold text-gold underline-offset-4 hover:underline">
             Back to basket
           </Link>
         </div>
@@ -267,7 +270,7 @@ export function Header() {
           <p className="truncate">
             <span className="text-gold">Chilled</span> to selected postcodes <span className="mx-1.5 text-cream/30">·</span> <span className="text-gold">Frozen</span> delivered UK-wide
           </p>
-          <button type="button" onClick={() => requestPostcode()} tabIndex={compact ? -1 : 0} className="flex flex-none items-center gap-1.5 font-semibold text-cream underline-offset-4 hover:text-gold hover:underline">
+          <button type="button" onClick={() => requestPostcode()} tabIndex={compact ? -1 : 0} className="flex h-full flex-none items-center gap-1.5 font-semibold text-cream underline-offset-4 hover:text-gold hover:underline">
             <Icon name="pin" className="h-3.5 w-3.5 text-gold" />
             {postcode ? `Delivering to ${postcode.postcode}` : "Check your postcode"}
           </button>
@@ -275,18 +278,18 @@ export function Header() {
       </div>
 
       <div className={cx("container-x flex items-center justify-between gap-3 transition-[height] lg:gap-6 duration-500 ease-[var(--ease-expo)]", compact ? "h-16" : "h-20")}>
-        <Link href="/" aria-label="Curry Crafted home" className="min-w-0">
+        <LogoLink className="min-w-0">
           <Logo compact={compact} />
-        </Link>
+        </LogoLink>
 
         <nav aria-label="Main" className="hidden lg:block">
           <ul className="flex items-center gap-1">
             {NAV.map((item) => {
               const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
               const linkClass = cx(
-                "relative flex h-11 items-center gap-1 rounded-btn px-4 text-[0.82rem] font-semibold tracking-wide transition-colors hover:text-gold",
+                "relative flex h-11 items-center gap-1 whitespace-nowrap rounded-btn px-2.5 text-[0.82rem] font-semibold tracking-wide transition-colors hover:text-gold xl:px-4",
                 active ? "text-gold" : "text-cream/90",
-                "after:absolute after:inset-x-4 after:bottom-1.5 after:h-px after:origin-left after:bg-gold after:transition-transform after:duration-500 after:ease-[var(--ease-expo)]",
+                "after:absolute after:inset-x-2.5 xl:after:inset-x-4 after:bottom-1.5 after:h-px after:origin-left after:bg-gold after:transition-transform after:duration-500 after:ease-[var(--ease-expo)]",
                 active ? "after:scale-x-100" : "after:scale-x-0 hover:after:scale-x-100",
               );
               if (!item.menu) {
@@ -379,7 +382,7 @@ export function Header() {
             )}
           </button>
           <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen} className="grid h-11 w-11 place-items-center rounded-btn text-cream hover:bg-cream/10 lg:hidden">
-            <Icon name="menu" />
+            <Icon name="menu" className="h-[1.125rem] w-[1.125rem]" />
           </button>
         </div>
       </div>
@@ -395,7 +398,14 @@ export function MobileBasketBar() {
   const pathname = usePathname();
   const { count, quote, setDrawerOpen, hydrated, drawerOpen } = useStore();
   const hidden = ["/basket", "/checkout", "/products/", "/bundles", "/login", "/register"].some((p) => pathname.startsWith(p));
-  if (!hydrated || count === 0 || hidden || drawerOpen) return null;
+  const visible = hydrated && count > 0 && !hidden && !drawerOpen;
+  // Tell the footer to leave room for the fixed bar only while the bar is actually on screen.
+  useEffect(() => {
+    if (!visible) return;
+    document.body.setAttribute("data-basket-bar", "");
+    return () => document.body.removeAttribute("data-basket-bar");
+  }, [visible]);
+  if (!visible) return null;
   return (
     <div className="on-dark fixed inset-x-0 bottom-0 z-30 border-t border-gold/30 bg-forest p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
       <button type="button" onClick={() => setDrawerOpen(true)} className={btn("gold", "md", "w-full justify-between")}>

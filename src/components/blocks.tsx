@@ -8,20 +8,7 @@ export function bundleContents(b: Pick<BundleDTO, "mainsCount" | "sidesCount">):
   return `${b.mainsCount} main${b.mainsCount === 1 ? "" : "s"} + ${b.sidesCount} side${b.sidesCount === 1 ? "" : "s"}`;
 }
 
-export function BundleCard({
-  bundle,
-  tone = "dark",
-  image,
-  imageAlt = "",
-  imagePosition = "center",
-}: {
-  bundle: BundleDTO;
-  tone?: "dark" | "light";
-  /** Optional photo to show instead of the bundle's catalogue image (the homepage uses the supplied bundle photography). */
-  image?: string;
-  imageAlt?: string;
-  imagePosition?: string;
-}) {
+export function BundleCard({ bundle, tone = "dark" }: { bundle: BundleDTO; tone?: "dark" | "light" }) {
   const dark = tone === "dark";
   return (
     <article
@@ -31,7 +18,7 @@ export function BundleCard({
       )}
     >
       <div className="relative aspect-[16/10] overflow-hidden bg-forest">
-        <Image src={image ?? bundle.image} alt={image ? imageAlt : ""} fill sizes="(min-width: 1024px) 400px, 100vw" style={{ objectPosition: imagePosition }} className="object-cover transition-transform duration-[1400ms] ease-[var(--ease-expo)] group-hover:scale-[1.07]" />
+        <Image src={bundle.image} alt="" fill sizes="(min-width: 1024px) 400px, 100vw" className="object-cover transition-transform duration-[1400ms] ease-[var(--ease-expo)] group-hover:scale-[1.07]" />
         <span className="absolute inset-0 bg-gradient-to-t from-forest/80 via-forest/10 to-transparent" />
         <RangeBadge range={bundle.range} className="absolute left-4 top-4" />
         <span className="absolute bottom-4 left-4 rounded-chip bg-cream/95 px-3 py-1 text-[0.68rem] font-bold uppercase tracking-wider text-forest">{bundle.serves}</span>
@@ -51,9 +38,8 @@ export function BundleCard({
               </p>
             )}
           </div>
-          <Link href={`/bundles?bundle=${bundle.slug}`} className={btn(dark ? "gold" : "primary", "sm", "group/btn flex-none")}>
+          <Link href={`/bundles?bundle=${bundle.slug}`} className={btn(dark ? "gold" : "primary", "sm", "flex-none")}>
             Build Your Bundle
-            <Icon name="arrow-right" className="h-3.5 w-3.5 transition-transform duration-300 group-hover/btn:translate-x-0.5" />
           </Link>
         </div>
       </div>
