@@ -45,7 +45,7 @@ export function MenuCategories({ products }: { products: Product[] }) {
             The same recipes and the same care, prepared two ways: chilled for this week, or frozen for whenever you need them.
           </p>
         </Reveal>
-        <ul className="mt-9 grid grid-cols-4 gap-x-3 gap-y-6 sm:gap-x-6 md:mt-10 lg:flex lg:flex-wrap lg:gap-x-7 xl:gap-x-9">
+        <ul className="mt-9 grid grid-cols-4 gap-x-3 gap-y-6 sm:gap-x-6 md:mt-10 lg:flex lg:flex-wrap lg:justify-center lg:gap-x-3.5 xl:gap-x-9">
           {MENU_CATEGORIES.map((c, i) => {
             const count = c.count?.(products);
             const featured = i === 0;

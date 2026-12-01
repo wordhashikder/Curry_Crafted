@@ -11,7 +11,7 @@ import { Icon, Logo, RangeBadge, btn, cx } from "./ui";
 
 const NAV = [
   { href: "/", label: "Home" },
-  { href: "/shop", label: "Shop", menu: true },
+  { href: "/shop", label: "Menu", menu: true },
   { href: "/collect", label: "Collect" },
   { href: "/chilled", label: "Chilled" },
   { href: "/frozen", label: "Frozen" },
