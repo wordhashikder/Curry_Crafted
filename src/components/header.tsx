@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { CATEGORIES, formatPrice, type Range } from "@/lib/types";
 import { LogoLink, useDialog } from "./client-ui";
 import { useStore } from "./store";
@@ -11,7 +11,7 @@ import { Icon, Logo, RangeBadge, btn, cx } from "./ui";
 
 const NAV = [
   { href: "/", label: "Home" },
-  { href: "/shop", label: "Menu", menu: true },
+  { href: "/shop", label: "Menu" },
   { href: "/collect", label: "Collect" },
   { href: "/chilled", label: "Chilled" },
   { href: "/frozen", label: "Frozen" },
@@ -211,10 +211,8 @@ export function Header() {
   const pathname = usePathname();
   const { count, setDrawerOpen, bumpKey, user, postcode, requestPostcode, hydrated } = useStore();
   const [compact, setCompact] = useState(false);
-  const [shopOpen, setShopOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const closeTimer = useRef<number | null>(null);
 
   useEffect(() => {
     const onScroll = () => setCompact(window.scrollY > 24);
@@ -230,18 +228,9 @@ export function Header() {
   const [openPath, setOpenPath] = useState(pathname);
   if (openPath !== pathname) {
     setOpenPath(pathname);
-    setShopOpen(false);
     setSearchOpen(false);
     setMenuOpen(false);
   }
-
-  const openShop = () => {
-    if (closeTimer.current) window.clearTimeout(closeTimer.current);
-    setShopOpen(true);
-  };
-  const closeShop = () => {
-    closeTimer.current = window.setTimeout(() => setShopOpen(false), 140);
-  };
 
   // Distraction-free header during checkout only; the confirmation page gets full navigation back.
   if (pathname === "/checkout") {
@@ -292,68 +281,11 @@ export function Header() {
                 "after:absolute after:inset-x-2.5 xl:after:inset-x-4 after:bottom-1.5 after:h-px after:origin-left after:bg-gold after:transition-transform after:duration-500 after:ease-[var(--ease-expo)]",
                 active ? "after:scale-x-100" : "after:scale-x-0 hover:after:scale-x-100",
               );
-              if (!item.menu) {
-                return (
-                  <li key={item.href}>
-                    <Link href={item.href} aria-current={active ? "page" : undefined} className={linkClass}>
-                      {item.label}
-                    </Link>
-                  </li>
-                );
-              }
               return (
-                <li key={item.href} className="relative" onMouseEnter={openShop} onMouseLeave={closeShop}>
-                  <div className="flex items-center">
-                    <Link href={item.href} aria-current={active ? "page" : undefined} className={cx(linkClass, "pr-1")}>
-                      {item.label}
-                    </Link>
-                    <button
-                      type="button"
-                      aria-expanded={shopOpen}
-                      aria-controls="shop-menu"
-                      aria-label="Shop categories"
-                      onClick={() => setShopOpen((o) => !o)}
-                      className="grid h-8 w-7 place-items-center rounded-md text-cream/80 hover:text-gold"
-                    >
-                      <Icon name="chevron-down" className={cx("h-3.5 w-3.5 transition-transform duration-300", shopOpen && "rotate-180")} />
-                    </button>
-                  </div>
-                  <div
-                    id="shop-menu"
-                    className={cx(
-                      "absolute left-1/2 top-full w-[34rem] -translate-x-1/2 pt-3 transition-[opacity,transform,visibility] duration-300 ease-[var(--ease-expo)]",
-                      shopOpen ? "visible translate-y-0 opacity-100" : "invisible -translate-y-2 opacity-0",
-                    )}
-                  >
-                    <div className="grid grid-cols-2 gap-6 rounded-3xl border border-gold/25 bg-forest-800 p-6 shadow-[var(--shadow-lift)]">
-                      <div>
-                        <p className="eyebrow text-gold">By category</p>
-                        <ul className="mt-3 space-y-0.5">
-                          {CATEGORIES.map((c) => (
-                            <li key={c.id}>
-                              <Link href={`/shop?category=${c.id}`} className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium text-cream/90 hover:bg-cream/5 hover:text-gold">
-                                {c.label} <Icon name="chevron-right" className="h-3.5 w-3.5 opacity-50" />
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                      <div className="space-y-3">
-                        <p className="eyebrow text-gold">By range</p>
-                        <Link href="/chilled" className="block rounded-2xl bg-cream/5 p-4 hover:bg-cream/10">
-                          <RangeBadge range="chilled" size="sm" />
-                          <span className="mt-2 block text-sm text-cream/80">Fresh from our kitchen to selected postcodes.</span>
-                        </Link>
-                        <Link href="/frozen" className="block rounded-2xl bg-cream/5 p-4 hover:bg-cream/10">
-                          <RangeBadge range="frozen" size="sm" />
-                          <span className="mt-2 block text-sm text-cream/80">Frozen at their best, delivered UK-wide.</span>
-                        </Link>
-                        <Link href="/shop" className="flex items-center gap-2 px-1 text-sm font-semibold text-gold underline-offset-4 hover:underline">
-                          View all products <Icon name="arrow-right" className="h-4 w-4" />
-                        </Link>
-                      </div>
-                    </div>
-                  </div>
+                <li key={item.href}>
+                  <Link href={item.href} aria-current={active ? "page" : undefined} className={linkClass}>
+                    {item.label}
+                  </Link>
                 </li>
               );
             })}

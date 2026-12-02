@@ -2,11 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Reveal } from "@/components/client-ui";
 import { Eyebrow, cx } from "@/components/ui";
-import type { ProductDTO as Product } from "@/lib/types";
-
-/** Starters and Rice & Naan both live in the shop's "Sides" category, so they are told apart by dish name. */
-const STARTER_PATTERN = /bhaji|samosa|pakora|tikki/i;
-const RICE_NAAN_PATTERN = /rice|naan/i;
+import { RICE_NAAN_PATTERN, STARTER_PATTERN, type ProductDTO as Product } from "@/lib/types";
 
 type MenuCategory = {
   label: string;
@@ -23,11 +19,11 @@ const MENU_CATEGORIES: MenuCategory[] = [
   { label: "Chicken", image: "/images/products/chicken-jalfrezi.jpg", href: "/shop?category=chicken", count: (ps) => ps.filter((p) => p.category === "chicken").length },
   { label: "Lamb", image: "/images/products/lamb-bhuna.jpg", href: "/shop?category=lamb", count: (ps) => ps.filter((p) => p.category === "lamb").length },
   { label: "Vegetarian", image: "/images/products/garden-vegetable-curry.jpg", href: "/shop?category=vegetarian", count: (ps) => ps.filter((p) => p.category === "vegetarian").length },
-  { label: "Starters", image: "/images/products/onion-bhajis.jpg", href: "/shop?category=sides", count: (ps) => ps.filter((p) => p.category === "sides" && STARTER_PATTERN.test(p.name)).length },
-  { label: "Rice & Naan", image: "/images/products/jeera-basmati-rice.jpg", href: "/shop?category=sides", count: (ps) => ps.filter((p) => p.category === "sides" && RICE_NAAN_PATTERN.test(p.name)).length },
-  // No desserts or drinks are on the menu yet. These two photos are cropped from the existing thali photo
-  // (its gulab jamun and mango lassi) and show "Soon" until real products are added.
-  { label: "Desserts", image: "/images/categories/desserts.jpg" },
+  { label: "Starters", image: "/images/products/onion-bhajis.jpg", href: "/shop?category=starters", count: (ps) => ps.filter((p) => p.category === "sides" && STARTER_PATTERN.test(p.name)).length },
+  { label: "Rice & Naan", image: "/images/products/jeera-basmati-rice.jpg", href: "/shop?category=rice-naan", count: (ps) => ps.filter((p) => p.category === "sides" && RICE_NAAN_PATTERN.test(p.name)).length },
+  { label: "Desserts", image: "/images/products/sticky-toffee-pudding.jpg", href: "/shop?category=desserts", count: (ps) => ps.filter((p) => p.category === "desserts").length },
+  // No drinks are on the menu yet. This photo is cropped from the existing thali photo (its mango lassi)
+  // and shows "Soon" until real products are added.
   { label: "Drinks", image: "/images/categories/drinks.jpg" },
 ];
 

@@ -9,7 +9,7 @@ import { BoughtTogether, Gallery, PurchasePanel } from "@/components/product-det
 import { Breadcrumbs, DietaryTags, Icon, RangeBadge, SampleNote, SpiceLevel } from "@/components/ui";
 import { getProductBySlug, getProducts } from "@/lib/catalog";
 import { SITE_URL } from "@/lib/site";
-import { ALLERGENS, MAIN_CATEGORIES, categoryLabel, rangeLabel } from "@/lib/types";
+import { ALLERGENS, DESSERT_CATEGORY, MAIN_CATEGORIES, categoryLabel, rangeLabel } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -49,7 +49,8 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const [product, all] = await Promise.all([getProductBySlug(slug), getProducts()]);
   if (!product) notFound();
 
-  const sameRange = all.filter((p) => p.range === product.range && p.id !== product.id);
+  // Desserts only suggest other desserts, and never show up as suggestions on the other dishes.
+  const sameRange = all.filter((p) => p.range === product.range && p.id !== product.id && (p.category === DESSERT_CATEGORY) === (product.category === DESSERT_CATEGORY));
   const isMain = MAIN_CATEGORIES.includes(product.category);
   const companions = sameRange.filter((p) => p.available && (isMain ? !MAIN_CATEGORIES.includes(p.category) : MAIN_CATEGORIES.includes(p.category))).slice(0, 2);
   const related = [...sameRange.filter((p) => p.category === product.category), ...sameRange.filter((p) => p.category !== product.category && MAIN_CATEGORIES.includes(p.category) === isMain)].slice(0, 4);
@@ -110,7 +111,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
           <p className="mt-4 text-lg leading-relaxed text-charcoal/80">{product.shortDescription}</p>
 
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-            <SpiceLevel level={product.spiceLevel} />
+            {product.category !== DESSERT_CATEGORY && <SpiceLevel level={product.spiceLevel} />}
             <DietaryTags dietary={product.dietary} />
             {product.servings && (
               <span className="flex items-center gap-1.5 text-xs font-medium text-charcoal/75">

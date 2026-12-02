@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { MAIN_CATEGORIES, formatPrice, type BundleDTO, type ProductDTO, type Range } from "@/lib/types";
+import { DESSERT_CATEGORY, MAIN_CATEGORIES, formatPrice, type BundleDTO, type ProductDTO, type Range } from "@/lib/types";
 import { bundleContents } from "./blocks";
 import { QuantitySelector } from "./client-ui";
 import { ChilledStatus } from "./postcode";
@@ -45,7 +45,7 @@ export function BundleBuilder({ bundles, products, initialSlug, initialRange }: 
   const [done, setDone] = useState(false);
 
   const bundle = bundles.find((b) => b.id === bundleId) ?? null;
-  const pool = useMemo(() => products.filter((p) => p.range === range), [products, range]);
+  const pool = useMemo(() => products.filter((p) => p.range === range && p.category !== DESSERT_CATEGORY), [products, range]);
   const mains = pool.filter((p) => MAIN_CATEGORIES.includes(p.category));
   const sides = pool.filter((p) => !MAIN_CATEGORIES.includes(p.category));
   const count = (list: ProductDTO[]) => list.reduce((s, p) => s + (picks[p.id] ?? 0), 0);
