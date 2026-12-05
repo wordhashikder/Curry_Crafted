@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { DESSERT_CATEGORY, type ProductDTO } from "@/lib/types";
+import { DESSERT_CATEGORY, DRINK_CATEGORY, type ProductDTO } from "@/lib/types";
 import { Reveal } from "./client-ui";
 import { useStore } from "./store";
 import { DietaryTags, Icon, Price, RangeBadge, SpiceLevel, btn, cx } from "./ui";
@@ -107,7 +107,7 @@ export function ProductCard({ product, index = 0, priority = false, collect = fa
 
       <div className="flex flex-1 flex-col p-3 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-          {product.category !== DESSERT_CATEGORY && <SpiceLevel level={product.spiceLevel} />}
+          {product.category !== DESSERT_CATEGORY && product.category !== DRINK_CATEGORY && <SpiceLevel level={product.spiceLevel} />}
           <DietaryTags dietary={product.dietary} />
         </div>
         <h3 className="display mt-2 text-[1.05rem] leading-snug text-forest sm:mt-3 sm:text-[1.45rem]">

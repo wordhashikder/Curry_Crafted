@@ -1,5 +1,5 @@
 import type { Fulfilment, GroupSummary, PostcodeResult, Quote, QuoteLine, Range } from "@/lib/types";
-import { DESSERT_CATEGORY, MAIN_CATEGORIES } from "@/lib/types";
+import { DESSERT_CATEGORY, DRINK_CATEGORY, MAIN_CATEGORIES } from "@/lib/types";
 import { checkPostcode, getBundles, getProducts } from "./catalog";
 import { count, formatPrice, isObject, text, whole } from "./util";
 import { db } from "./store";
@@ -108,7 +108,7 @@ export function buildQuote({ lines, postcode, promoCode, redeemPoints = 0, userI
         const selQty = whole(sel.qty);
         if (selQty === null || selQty <= 0) continue;
         const product = productById.get(whole(sel.productId) ?? -1);
-        if (!product || !product.available || product.category === DESSERT_CATEGORY) {
+        if (!product || !product.available || product.category === DESSERT_CATEGORY || product.category === DRINK_CATEGORY) {
           problem = "A dish in this bundle is no longer available. Rebuild the bundle to continue.";
           continue;
         }

@@ -12,6 +12,7 @@ import { Header, MobileBasketBar } from "@/components/header";
 import { PostcodeModal } from "@/components/postcode";
 import { StoreProvider, Toaster } from "@/components/store";
 import { JsonLd } from "@/components/json-ld";
+import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 import { getSession } from "@/lib/auth";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import type { PostcodeResult, UserDTO } from "@/lib/types";
@@ -56,6 +57,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <main id="main">{children}</main>
           <Footer />
           <MobileBasketBar />
+          <MobileBottomNav />
           <CartDrawer />
           <PostcodeModal />
           <Toaster />

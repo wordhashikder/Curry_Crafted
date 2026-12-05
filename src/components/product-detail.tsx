@@ -175,7 +175,7 @@ export function PurchasePanel({ product, collect = false }: { product: ProductDT
       <div className="mt-6">{collect ? <CollectionBlock /> : <DeliveryBlock product={product} />}</div>
 
       {/* Sticky add-to-basket on small screens */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-forest/10 bg-white/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
+      <div className="above-bottom-nav fixed inset-x-0 bottom-0 z-30 border-t border-forest/10 bg-white/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-forest">{product.name}</p>

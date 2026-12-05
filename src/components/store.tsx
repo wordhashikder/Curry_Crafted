@@ -318,7 +318,7 @@ export function StoreProvider({ children, initialUser, initialPostcode }: { chil
 export function Toaster() {
   const { toasts, dismissToast } = useStore();
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-24 z-[90] flex flex-col items-center gap-2 px-4 md:bottom-8" aria-live="polite" aria-atomic="false">
+    <div className="toast-stack pointer-events-none fixed inset-x-0 bottom-24 z-[90] flex flex-col items-center gap-2 px-4 md:bottom-8" aria-live="polite" aria-atomic="false">
       {toasts.map((t) => (
         <div
           key={t.id}

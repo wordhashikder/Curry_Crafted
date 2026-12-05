@@ -10,6 +10,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Self-contained server build for the Docker image (Coolify). See Dockerfile.
+  output: "standalone",
   // Pin the project root so Next doesn't pick up a stray package-lock.json from a parent folder (e.g. your home directory).
   turbopack: { root: process.cwd() },
   // Stops Next generating an AGENTS.md file in the project root.

@@ -1,5 +1,5 @@
 import type { BundleDTO, PostcodeResult, ProductDTO } from "@/lib/types";
-import { DESSERT_CATEGORY, MAIN_CATEGORIES } from "@/lib/types";
+import { DESSERT_CATEGORY, DRINK_CATEGORY, MAIN_CATEGORIES } from "@/lib/types";
 import { db } from "./store";
 
 /* Catalogue reads, postcode eligibility and search. */
@@ -26,7 +26,7 @@ export function getBundles(products: ProductDTO[] = getProducts()): BundleDTO[] 
     .bundles.filter((b) => b.active)
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((b): BundleDTO => {
-      const eligible = products.filter((p) => p.range === b.range && p.available && p.category !== DESSERT_CATEGORY);
+      const eligible = products.filter((p) => p.range === b.range && p.available && p.category !== DESSERT_CATEGORY && p.category !== DRINK_CATEGORY);
       const maxMain = Math.max(0, ...eligible.filter((p) => MAIN_CATEGORIES.includes(p.category)).map((p) => p.pricePence));
       const maxSide = Math.max(0, ...eligible.filter((p) => !MAIN_CATEGORIES.includes(p.category)).map((p) => p.pricePence));
       const maxValue = maxMain * b.mainsCount + maxSide * b.sidesCount;

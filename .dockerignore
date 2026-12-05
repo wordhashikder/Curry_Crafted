@@ -1,0 +1,14 @@
+# Keep the Docker build context small and free of local secrets.
+node_modules
+.next
+out
+.git
+.github
+*.tsbuildinfo
+npm-debug.log*
+.env
+.env.*
+!.env.example
+Dockerfile
+.dockerignore
+README.md

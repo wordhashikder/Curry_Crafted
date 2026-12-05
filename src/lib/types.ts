@@ -15,7 +15,9 @@ export const CATEGORIES = [
 
 /** Desserts are a Shop category of their own. Kept out of CATEGORIES so the header menus stay unchanged, and never part of a meal bundle. */
 export const DESSERT_CATEGORY = "desserts";
-export const SHOP_CATEGORIES = [...CATEGORIES, { id: DESSERT_CATEGORY, label: "Desserts" }] as const;
+/** Drinks work the same way as desserts: their own Shop category, never in a meal bundle, no spice level and no Veg / Non-Veg. */
+export const DRINK_CATEGORY = "drinks";
+export const SHOP_CATEGORIES = [...CATEGORIES, { id: DESSERT_CATEGORY, label: "Desserts" }, { id: DRINK_CATEGORY, label: "Drinks" }] as const;
 
 /** Starters and Rice & Naan both live in the "sides" category, so they are told apart by dish name. */
 export const STARTER_PATTERN = /bhaji|samosa|pakora|tikki|kabab|kebab/i;
@@ -25,7 +27,7 @@ type MenuDish = { category: string; name: string };
 
 /**
  * Menu page category chips: the same eight groups as the home page "Enjoy your favorite dishes" circles.
- * Drinks has no `match` because there are no drinks yet; it shows "Soon", as on the home page.
+ * A filter without a `match` shows "Soon", as on the home page.
  */
 export const MENU_FILTERS: { id: string; label: string; match?: (p: MenuDish) => boolean }[] = [
   { id: "chicken", label: "Chicken", match: (p) => p.category === "chicken" },
@@ -34,7 +36,7 @@ export const MENU_FILTERS: { id: string; label: string; match?: (p: MenuDish) =>
   { id: "starters", label: "Starters", match: (p) => p.category === "sides" && STARTER_PATTERN.test(p.name) },
   { id: "rice-naan", label: "Rice & Naan", match: (p) => p.category === "sides" && RICE_NAAN_PATTERN.test(p.name) },
   { id: DESSERT_CATEGORY, label: "Desserts", match: (p) => p.category === DESSERT_CATEGORY },
-  { id: "drinks", label: "Drinks" },
+  { id: DRINK_CATEGORY, label: "Drinks", match: (p) => p.category === DRINK_CATEGORY },
 ];
 
 /** The two Menu page dietary filters. */
@@ -46,10 +48,10 @@ export const DIET_FILTERS = [
 /**
  * Veg or Non-Veg, checked against every dish's ingredients. Vegetarian-tagged dishes contain no meat or fish;
  * every other dish contains meat (chicken and lamb curries, and sides such as Chicken Pakora, Seekh Kabab and Qeema Naan).
- * Desserts are never classified: they return null and appear under neither filter.
+ * Desserts and drinks are never classified: they return null and appear under neither filter.
  */
 export function vegClass(p: { category: string; dietary: string[] }): "veg" | "non-veg" | null {
-  if (p.category === DESSERT_CATEGORY) return null;
+  if (p.category === DESSERT_CATEGORY || p.category === DRINK_CATEGORY) return null;
   if (p.dietary.includes("vegetarian")) return "veg";
   return "non-veg";
 }
@@ -232,6 +234,8 @@ export type AddressDTO = {
   city: string;
   postcode: string;
   isDefault: boolean;
+  /** Whether chilled delivery reaches this postcode (frozen goes UK-wide). */
+  chilled?: boolean;
 };
 
 export type SlotDTO = { id: string; label: string; remaining: number; available: boolean };

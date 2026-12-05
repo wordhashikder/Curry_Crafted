@@ -1,17 +1,11 @@
 import type { Metadata } from "next";
-import { DetailsForm, PasswordForm } from "@/components/account-ui";
+import { ProfileView } from "@/components/dashboard/profile-view";
 import { requireUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Account details" };
+export const metadata: Metadata = { title: "Profile" };
 
-export default async function DetailsPage() {
-  const user = await requireUser();
-  return (
-    <div className="space-y-6">
-      <h1 className="display text-4xl text-forest">Account Details</h1>
-      <DetailsForm user={user} />
-      <PasswordForm />
-    </div>
-  );
+export default async function ProfilePage() {
+  const user = await requireUser("/account/details");
+  return <ProfileView user={user} />;
 }

@@ -116,6 +116,11 @@ const ICONS: Record<string, string> = {
   bell: "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4l2-2zM10 21h4",
   list: "M8 6h12M8 12h12M8 18h12M4 6v.010M4 12v.010M4 18v.010",
   shield: "M12 3l8 3v6c0 5-3.500 8-8 9c-4.500-1-8-4-8-9V6l8-3zM8.500 12l2.500 2.500l4.500-5",
+  "home-outline": "M3.500 10.500L12 3.500l8.500 7M5.500 9v11h13V9M10 20v-5.500h4V20",
+  store: "M4 9.500V20h16V9.500M3 9.500L4.500 4h15L21 9.500H3zM9.500 20v-5h5v5",
+  book: "M12 6.500C10 5 7 4.500 4 5v13.500c3-.500 6 0 8 1.500c2-1.500 5-2 8-1.500V5c-3-.500-6 0-8 1.500zM12 6.500V20",
+  utensils: "M7 3v18M4.500 3v5a2.500 2.500 0 0 0 5 0V3M17 21V3c-2 1-3.500 3.500-3.500 7v3H17",
+  receipt: "M6 3h12v18l-2-1.500L14 21l-2-1.500L10 21l-2-1.500L6 21V3zM9 8h6M9 12h6M9 16h3",
 };
 
 export function Icon({ name, className = "h-5 w-5" }: { name: string; className?: string }) {

@@ -246,7 +246,11 @@ const addressList = (userId: number) =>
   db()
     .addresses.filter((a) => a.userId === userId)
     .sort((a, b) => a.id - b.id)
-    .map(({ userId: _u, ...a }) => a);
+    .map(({ userId: _u, ...a }) => {
+      // Delivery eligibility for the saved postcode, from the same check the postcode checker uses.
+      const checked = checkPostcode(a.postcode);
+      return { ...a, chilled: checked.valid && checked.result.chilled };
+    });
 
 route("GET", "/api/account/addresses", account((_req, user) => ok({ addresses: addressList(user.id) })));
 
@@ -278,6 +282,17 @@ route(
     if (city.length < 2) fields.city = "Enter a town or city.";
     if (!pc) fields.postcode = "Enter a full UK postcode.";
     if (Object.keys(fields).length || !pc) return invalidFields(fields);
+    if (action === "update") {
+      // Edit uses the same validation as adding an address; line 2 is kept unless a new one is sent.
+      const existing = mine().find((a) => a.id === id);
+      if (!existing) return fail("That address could not be found.", 404);
+      existing.label = text(b.label, 40) || existing.label;
+      existing.line1 = line1;
+      if (typeof b.line2 === "string") existing.line2 = text(b.line2, 160);
+      existing.city = city;
+      existing.postcode = pc.formatted;
+      return ok({ addresses: addressList(user.id) });
+    }
     if (mine().length >= 10) return fail("You can save up to 10 addresses.", 422);
     const makeDefault = b.isDefault === true || mine().length === 0;
     if (makeDefault) mine().forEach((a) => (a.isDefault = false));

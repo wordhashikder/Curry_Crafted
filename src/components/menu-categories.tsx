@@ -22,9 +22,7 @@ const MENU_CATEGORIES: MenuCategory[] = [
   { label: "Starters", image: "/images/products/onion-bhajis.jpg", href: "/shop?category=starters", count: (ps) => ps.filter((p) => p.category === "sides" && STARTER_PATTERN.test(p.name)).length },
   { label: "Rice & Naan", image: "/images/products/jeera-basmati-rice.jpg", href: "/shop?category=rice-naan", count: (ps) => ps.filter((p) => p.category === "sides" && RICE_NAAN_PATTERN.test(p.name)).length },
   { label: "Desserts", image: "/images/products/sticky-toffee-pudding.jpg", href: "/shop?category=desserts", count: (ps) => ps.filter((p) => p.category === "desserts").length },
-  // No drinks are on the menu yet. This photo is cropped from the existing thali photo (its mango lassi)
-  // and shows "Soon" until real products are added.
-  { label: "Drinks", image: "/images/categories/drinks.jpg" },
+  { label: "Drinks", image: "/images/products/appletiser.jpg", href: "/shop?category=drinks", count: (ps) => ps.filter((p) => p.category === "drinks").length },
 ];
 
 /** Home page "Menu" strip: eight circular category shortcuts on dark green, directly under the delivery check. */

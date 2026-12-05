@@ -17,13 +17,14 @@ export function BundleCard({ bundle, tone = "dark" }: { bundle: BundleDTO; tone?
         dark ? "border-gold/20 bg-forest-800 hover:border-gold/60" : "border-forest/10 bg-white shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-lift)]",
       )}
     >
-      <div className="relative aspect-[16/10] overflow-hidden bg-forest">
-        <Image src={bundle.image} alt="" fill sizes="(min-width: 1024px) 400px, 100vw" className="object-cover transition-transform duration-[1400ms] ease-[var(--ease-expo)] group-hover:scale-[1.07]" />
-        <span className="absolute inset-0 bg-gradient-to-t from-forest/80 via-forest/10 to-transparent" />
-        <RangeBadge range={bundle.range} className="absolute left-4 top-4" />
-        <span className="absolute bottom-4 left-4 rounded-chip bg-cream/95 px-3 py-1 text-[0.68rem] font-bold uppercase tracking-wider text-forest">{bundle.serves}</span>
+      <div className="relative aspect-square overflow-hidden bg-forest">
+        <Image src={bundle.image} alt="" fill sizes="(min-width: 1024px) 400px, 100vw" className="object-contain" />
       </div>
       <div className="flex flex-1 flex-col p-6">
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <RangeBadge range={bundle.range} />
+          <span className="rounded-chip bg-cream/95 px-3 py-1 text-[0.68rem] font-bold uppercase tracking-wider text-forest">{bundle.serves}</span>
+        </div>
         <h3 className={cx("display text-[1.7rem]", dark ? "text-cream" : "text-forest")}>{bundle.name}</h3>
         <p className={cx("mt-2 text-sm leading-relaxed", dark ? "text-cream/75" : "text-charcoal/75")}>{bundle.description}</p>
         <p className={cx("mt-4 flex items-center gap-2 text-sm font-semibold", dark ? "text-gold" : "text-forest")}>

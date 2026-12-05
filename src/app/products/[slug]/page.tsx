@@ -9,7 +9,7 @@ import { BoughtTogether, Gallery, PurchasePanel } from "@/components/product-det
 import { Breadcrumbs, DietaryTags, Icon, RangeBadge, SampleNote, SpiceLevel } from "@/components/ui";
 import { getProductBySlug, getProducts } from "@/lib/catalog";
 import { SITE_URL } from "@/lib/site";
-import { ALLERGENS, DESSERT_CATEGORY, MAIN_CATEGORIES, categoryLabel, rangeLabel } from "@/lib/types";
+import { ALLERGENS, DESSERT_CATEGORY, DRINK_CATEGORY, MAIN_CATEGORIES, categoryLabel, rangeLabel } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -49,8 +49,10 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const [product, all] = await Promise.all([getProductBySlug(slug), getProducts()]);
   if (!product) notFound();
 
-  // Desserts only suggest other desserts, and never show up as suggestions on the other dishes.
-  const sameRange = all.filter((p) => p.range === product.range && p.id !== product.id && (p.category === DESSERT_CATEGORY) === (product.category === DESSERT_CATEGORY));
+  // Desserts only suggest other desserts, drinks only suggest other drinks, and neither shows up as suggestions on the other dishes.
+  const sameRange = all.filter(
+    (p) => p.range === product.range && p.id !== product.id && (p.category === DESSERT_CATEGORY) === (product.category === DESSERT_CATEGORY) && (p.category === DRINK_CATEGORY) === (product.category === DRINK_CATEGORY),
+  );
   const isMain = MAIN_CATEGORIES.includes(product.category);
   const companions = sameRange.filter((p) => p.available && (isMain ? !MAIN_CATEGORIES.includes(p.category) : MAIN_CATEGORIES.includes(p.category))).slice(0, 2);
   const related = [...sameRange.filter((p) => p.category === product.category), ...sameRange.filter((p) => p.category !== product.category && MAIN_CATEGORIES.includes(p.category) === isMain)].slice(0, 4);
@@ -111,7 +113,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
           <p className="mt-4 text-lg leading-relaxed text-charcoal/80">{product.shortDescription}</p>
 
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-            {product.category !== DESSERT_CATEGORY && <SpiceLevel level={product.spiceLevel} />}
+            {product.category !== DESSERT_CATEGORY && product.category !== DRINK_CATEGORY && <SpiceLevel level={product.spiceLevel} />}
             <DietaryTags dietary={product.dietary} />
             {product.servings && (
               <span className="flex items-center gap-1.5 text-xs font-medium text-charcoal/75">
@@ -193,16 +195,19 @@ export default async function ProductPage({ params, searchParams }: Props) {
             <Panel title={chilled ? "Chilled storage" : "Frozen storage"} icon={chilled ? "drop" : "snowflake"}>
               <p className="text-sm leading-relaxed text-charcoal/85">{product.storage}</p>
             </Panel>
-            <Panel title={chilled ? "Heating instructions" : "Preparation & cooking instructions"} icon="flame">
-              <ol className="space-y-2 text-sm leading-relaxed text-charcoal/85">
-                {product.preparation.map((step, i) => (
-                  <li key={i} className="flex gap-3">
-                    <span className="grid h-6 w-6 flex-none place-items-center rounded-full bg-forest text-xs font-bold text-gold">{i + 1}</span>
-                    {step}
-                  </li>
-                ))}
-              </ol>
-            </Panel>
+            {/* Drinks have no heating steps, so the panel is left out when there are none. */}
+            {product.preparation.length > 0 && (
+              <Panel title={chilled ? "Heating instructions" : "Preparation & cooking instructions"} icon="flame">
+                <ol className="space-y-2 text-sm leading-relaxed text-charcoal/85">
+                  {product.preparation.map((step, i) => (
+                    <li key={i} className="flex gap-3">
+                      <span className="grid h-6 w-6 flex-none place-items-center rounded-full bg-forest text-xs font-bold text-gold">{i + 1}</span>
+                      {step}
+                    </li>
+                  ))}
+                </ol>
+              </Panel>
+            )}
           </div>
           <SampleNote className="mt-6">Sample product and food information for this preview. Ingredients, allergens, nutrition and instructions must be replaced with verified Curry Crafted data before launch.</SampleNote>
         </div>

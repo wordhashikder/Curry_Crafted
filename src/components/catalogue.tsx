@@ -227,7 +227,7 @@ export function Catalogue({
         {[{ id: "all", label: "All" }, ...categories].map((c) => {
           const active = category === c.id;
           const match = "match" in c ? c.match : undefined;
-          // Drinks: no dishes yet, so it can't be selected and says "Soon", as on the home page.
+          // A category with no `match` can't be selected and says "Soon", as on the home page.
           const soon = c.id !== "all" && !match;
           const n = c.id === "all" ? base.length : base.filter((p) => inCategory(p, c.id)).length;
           return (

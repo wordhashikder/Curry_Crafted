@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { CATEGORIES, formatPrice, type Range } from "@/lib/types";
+import { formatPrice, type Range } from "@/lib/types";
 import { LogoLink, useDialog } from "./client-ui";
 import { useStore } from "./store";
 import { Icon, Logo, RangeBadge, btn, cx } from "./ui";
@@ -139,80 +139,11 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   );
 }
 
-function MobileNav({ onClose, pathname }: { onClose: () => void; pathname: string }) {
-  const ref = useDialog(true, onClose);
-  const { user, postcode, requestPostcode } = useStore();
-  return (
-    <div className="fixed inset-0 z-[60] lg:hidden">
-      <div className="fade-in absolute inset-0 bg-black/60" onClick={onClose} aria-hidden="true" />
-      <div ref={ref} role="dialog" aria-modal="true" aria-label="Menu" className="on-dark toast absolute inset-y-0 right-0 flex w-full max-w-sm flex-col overflow-y-auto bg-forest text-cream">
-        <div className="flex items-center justify-between px-5 py-4">
-          <LogoLink onNavigate={onClose}>
-            <Logo compact />
-          </LogoLink>
-          <button type="button" onClick={onClose} aria-label="Close menu" className="grid h-11 w-11 place-items-center rounded-btn hover:bg-cream/10">
-            <Icon name="close" />
-          </button>
-        </div>
-        <nav aria-label="Main" className="px-5 pb-4">
-          <ul>
-            {NAV.map((item, i) => {
-              const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
-              return (
-                <li key={item.href} className="fade-up border-b border-cream/10" style={{ ["--i" as string]: i * 0.4 - 2 }}>
-                  <Link href={item.href} onClick={onClose} aria-current={active ? "page" : undefined} className={cx("display flex items-center justify-between py-2.5 text-[1.4rem] leading-tight sm:py-4 sm:text-3xl", active ? "text-gold" : "text-cream")}>
-                    {item.label}
-                    <Icon name="arrow-right" className="h-5 w-5 opacity-60" />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="eyebrow mt-6 text-gold">Shop by category</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {CATEGORIES.map((c) => (
-              <Link key={c.id} href={`/shop?category=${c.id}`} onClick={onClose} className="rounded-btn border border-cream/25 px-4 py-2.5 text-sm font-medium text-cream hover:border-gold hover:text-gold">
-                {c.label}
-              </Link>
-            ))}
-          </div>
-        </nav>
-        <div className="mt-auto space-y-3 border-t border-cream/10 p-5">
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              requestPostcode();
-            }}
-            className="flex w-full items-center gap-3 rounded-2xl bg-cream/5 px-4 py-3.5 text-left text-sm"
-          >
-            <Icon name="pin" className="h-5 w-5 flex-none text-gold" />
-            <span className="flex-1">
-              {postcode ? (
-                <>
-                  Delivering to <strong className="font-semibold text-gold">{postcode.postcode}</strong>
-                </>
-              ) : (
-                "Check delivery to your postcode"
-              )}
-            </span>
-            <span className="text-xs font-semibold uppercase tracking-wider text-cream/70">{postcode ? "Change" : "Check"}</span>
-          </button>
-          <Link href={user ? "/account" : "/login"} onClick={onClose} className={btn("gold", "md", "w-full")}>
-            <Icon name="user" className="h-4 w-4" /> {user ? "My account" : "Sign in or register"}
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function Header() {
   const pathname = usePathname();
   const { count, setDrawerOpen, bumpKey, user, postcode, requestPostcode, hydrated } = useStore();
   const [compact, setCompact] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setCompact(window.scrollY > 24);
@@ -229,7 +160,6 @@ export function Header() {
   if (openPath !== pathname) {
     setOpenPath(pathname);
     setSearchOpen(false);
-    setMenuOpen(false);
   }
 
   // Distraction-free header during checkout only; the confirmation page gets full navigation back.
@@ -296,7 +226,7 @@ export function Header() {
           <button type="button" onClick={() => setSearchOpen(true)} aria-label="Search" className="grid h-11 w-11 place-items-center rounded-btn text-cream transition-colors hover:bg-cream/10 hover:text-gold">
             <Icon name="search" />
           </button>
-          <Link href={user ? "/account" : "/login"} aria-label={user ? "My account" : "Sign in"} className="relative hidden h-11 w-11 sm:grid place-items-center rounded-btn text-cream transition-colors hover:bg-cream/10 hover:text-gold">
+          <Link href={user ? "/account" : "/login"} aria-label={user ? "My account" : "Sign in"} className="relative hidden h-11 w-11 lg:grid place-items-center rounded-btn text-cream transition-colors hover:bg-cream/10 hover:text-gold">
             <Icon name="user" />
             {user && <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-gold ring-2 ring-forest" aria-hidden="true" />}
           </Link>
@@ -313,14 +243,15 @@ export function Header() {
               </span>
             )}
           </button>
-          <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen} className="grid h-11 w-11 place-items-center rounded-btn text-cream hover:bg-cream/10 lg:hidden">
-            <Icon name="menu" className="h-[1.125rem] w-[1.125rem]" />
-          </button>
+          {/* Mobile and tablet: account icon in place of the old hamburger menu (desktop keeps its account icon before the basket). */}
+          <Link href={user ? "/account" : "/login"} aria-label={user ? "My account" : "Sign in"} className="relative grid h-11 w-11 place-items-center rounded-btn text-cream transition-colors hover:bg-cream/10 hover:text-gold lg:hidden">
+            <Icon name="user" />
+            {user && <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-gold ring-2 ring-forest" aria-hidden="true" />}
+          </Link>
         </div>
       </div>
 
       {searchOpen && <SearchPanel onClose={() => setSearchOpen(false)} />}
-      {menuOpen && <MobileNav onClose={() => setMenuOpen(false)} pathname={pathname} />}
     </header>
   );
 }
@@ -339,7 +270,7 @@ export function MobileBasketBar() {
   }, [visible]);
   if (!visible) return null;
   return (
-    <div className="on-dark fixed inset-x-0 bottom-0 z-30 border-t border-gold/30 bg-forest p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+    <div className="above-bottom-nav on-dark fixed inset-x-0 bottom-0 z-30 border-t border-gold/30 bg-forest p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
       <button type="button" onClick={() => setDrawerOpen(true)} className={btn("gold", "md", "w-full justify-between")}>
         <span className="flex items-center gap-2">
           <Icon name="bag" className="h-4 w-4" /> View basket · {count} item{count === 1 ? "" : "s"}

@@ -520,3 +520,29 @@
     padding-bottom: 5.25rem;
   }
 }
+
+/* Mobile bottom navigation (below lg). While it is shown, the page reserves room for it and the existing
+   fixed mobile bars (basket bar, product add-to-basket bar, bundle bar) and toasts sit just above it. */
+.mobile-bottom-nav {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@media (max-width: 1023.98px) {
+  body[data-bottom-nav] {
+    --bottom-nav-h: calc(4rem + env(safe-area-inset-bottom));
+    padding-bottom: var(--bottom-nav-h);
+  }
+  body[data-bottom-nav] .above-bottom-nav {
+    bottom: var(--bottom-nav-h);
+    padding-bottom: 0.75rem;
+  }
+  body[data-bottom-nav] .toast-stack {
+    bottom: calc(2rem + var(--bottom-nav-h));
+  }
+}
+
+@media (max-width: 767.98px) {
+  body[data-bottom-nav] .toast-stack {
+    bottom: calc(6rem + var(--bottom-nav-h));
+  }
+}
